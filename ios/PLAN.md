@@ -18,7 +18,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
 ## Stack i odluke
 
 - SwiftUI, SwiftData, samo iPhone, uspravno. Projekat živi u `ios/`.
-- Nativni Liquid Glass i navigacija umesto ručno pravljenog stakla iz weba: `TabView` sa `Tab` (sistemska plutajuća staklena traka koja se skuplja pri skrolovanju), `NavigationStack` sa velikim naslovima, staklena dugmad u toolbaru, sheetovi, `.glassEffect` / `.buttonStyle(.glassProminent)` za posebne delove, Swift Charts, haptika (`.sensoryFeedback`).
+- Nativni Liquid Glass i navigacija umesto ručno pravljenog stakla iz weba: `TabView` sa `Tab` (sistemska plutajuća staklena traka; ne skuplja se pri skrolovanju, korisnik to ne želi), `NavigationStack` sa velikim naslovima, staklena dugmad u toolbaru, sheetovi, `.glassEffect` / `.buttonStyle(.glassProminent)` za posebne delove, Swift Charts, haptika (`.sensoryFeedback`).
 - Deployment target: pitaj korisnika koji iOS ima na iPhone-u (minimum 26.0 zbog Liquid Glass-a).
 - Xcode projekat sa sinhronizovanim folderom (objectVersion 77, `PBXFileSystemSynchronizedRootGroup`), da novi Swift fajlovi ne traže izmene pbxproj-a. XcodeGen nije instaliran (Homebrew jeste).
 - Bundle id izaberi i reci korisniku da može da se promeni do prvog slanja na App Store.

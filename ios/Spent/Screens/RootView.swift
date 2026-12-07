@@ -41,7 +41,6 @@ struct RootView: View {
                 MoreView(showToast: show)
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottomTrailing) {
             AddButton(action: openNew)
                 .padding(.trailing, 20)
