@@ -38,6 +38,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
 - `Tab(role: .search)` na iOS 27 ulazi u traku umesto da stoji odvojeno, pa je „+“ plutajuće `.glassProminent` dugme iznad trake (`RootView.swift`).
 - Datum troška ostaje string `YYYY-MM-DD` kao na webu; `Logic/Period.swift` je verni prevod `period.ts` (i platni periodi, još bez UI-ja).
 - Debug launch argumenti za simulator: `-importBackup <putanja>` i `-exportBackup <putanja>` (`Debug/DebugLaunch.swift`).
+- Faza 2 je gotova na branchu `ios/faza-2` (od `ios/faza-1`). Istorija ima Apple-ovu pretragu (`.searchable`, uvek vidljiva) i čipove; mesec deli sa Pregledom. Grafikoni su Swift Charts (`UI/TrendChart.swift`), dodir na stub pokazuje iznos. Stranica kategorije se gura u NavigationStack taba (iz Pregleda i Statistike); „+“ tada dodaje u tu kategoriju preko `AddTarget` (stranica ga zauzme na pojavljivanju, pusti pri odlasku ili promeni taba).
 
 ## Faze
 
@@ -46,7 +47,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
    - SwiftData modeli, podrazumevane kategorije pri prvom pokretanju, uvoz i izvoz JSON backupa.
    - `TabView` sa Pregled, Istorija, Statistika, Još. Za sada je popunjen samo Pregled: zbir perioda, promena u odnosu na prethodni, mesečni budžet, potrošnja po kategorijama, nedavni troškovi, promena meseca (kalendarski periodi; plata dolazi u fazi 3).
    - Novi trošak i izmena iz istaknutog staklenog „+“: iznos na numeričkoj tastaturi, mreža kategorija, datum (Danas / Juče / izbor, dozvoljeni i budući datumi), predlozi oznaka po kategoriji, beleška; brisanje pri izmeni.
-2. Istorija (pretraga, filteri, po danima), Statistika (6 perioda, pločice, top kategorije, oznake), stranica kategorije (Nedelja/Mesec/Godina, grafikon, „+“ koji unapred bira kategoriju).
+2. **(gotova)** Istorija (pretraga, filteri, po danima), Statistika (6 perioda, pločice, top kategorije, oznake), stranica kategorije (Nedelja/Mesec/Godina, grafikon, „+“ koji unapred bira kategoriju).
 3. Još: uređivanje kategorija (emoji, 9 boja, limit), mesečni budžet, period od plate do plate sa prekidačem Mesec/Plata, backup.
 4. Widgeti, App Intents/Siri, Kontrolni centar.
 

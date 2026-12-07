@@ -26,10 +26,10 @@ struct HomeView: View {
                         EmptyPeriodCard(salary: cfg.salary, ahead: summary.elapsed == 0)
                     }
                     if !summary.sums.isEmpty {
-                        ByCategoryCard(summary: summary)
+                        ByCategoryCard(summary: summary, at: cfg.defaultDate(for: month))
                     }
                     if !summary.budgets.isEmpty {
-                        CategoryBudgetsCard(budgets: summary.budgets)
+                        CategoryBudgetsCard(budgets: summary.budgets, at: cfg.defaultDate(for: month))
                     }
                     if !summary.recent.isEmpty {
                         RecentCard(expenses: summary.recent, onEdit: onEdit, onSeeAll: onSeeAll)
@@ -42,25 +42,16 @@ struct HomeView: View {
             .background(.black)
             .navigationTitle(cfg.title(month))
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Prethodni mesec", systemImage: "chevron.left") {
-                        month = month.adding(-1)
-                    }
-                    Button("Sledeći mesec", systemImage: "chevron.right") {
-                        month = month.adding(1)
-                    }
-                    .disabled(month >= furthest(cfg))
-                }
+                StepperToolbar(prevLabel: cfg.prevLabel, nextLabel: cfg.nextLabel,
+                               canNext: month < cfg.furthest(lastDate: expenses.map(\.date).max()),
+                               onPrev: { month = month.adding(-1) },
+                               onNext: { month = month.adding(1) })
+            }
+            .navigationDestination(for: CategoryRoute.self) { route in
+                CategoryView(category: route.category, at: route.at, onEdit: onEdit)
             }
             .sensoryFeedback(.selection, trigger: month)
         }
-    }
-
-    /// Forward: always one period past now (to enter ahead), further only where entries exist.
-    private func furthest(_ cfg: PeriodCfg) -> Month {
-        let ahead = cfg.current.adding(1)
-        guard let last = expenses.map(\.date).max() else { return ahead }
-        return max(ahead, cfg.period(of: last))
     }
 }
 
@@ -169,12 +160,18 @@ private struct EmptyPeriodCard: View {
 
 private struct ByCategoryCard: View {
     let summary: HomeSummary
+    /// The day a category's page opens on: in the period on screen.
+    let at: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Po kategorijama").font(.headline)
             ForEach(summary.sums) { s in
-                CategoryBarRow(category: s.category, total: s.total, max: summary.maxCategory)
+                NavigationLink(value: CategoryRoute(category: s.category, at: at)) {
+                    CategoryBarRow(category: s.category, total: s.total, max: summary.maxCategory,
+                                   showsChevron: true)
+                }
+                .buttonStyle(.plain)
             }
         }
         .card()
@@ -183,11 +180,22 @@ private struct ByCategoryCard: View {
 
 private struct CategoryBudgetsCard: View {
     let budgets: [HomeSummary.CategoryBudget]
+    let at: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Budžeti po kategorijama").font(.headline)
             ForEach(budgets) { b in
+                NavigationLink(value: CategoryRoute(category: b.category, at: at)) {
+                    budgetRow(b)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .card()
+    }
+
+    private func budgetRow(_ b: HomeSummary.CategoryBudget) -> some View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 10) {
                         CategoryTile(icon: b.category.icon, color: b.category.color)
@@ -208,9 +216,7 @@ private struct CategoryBudgetsCard: View {
                     Meter(value: b.spent, max: b.limit, hue: b.category.color.color)
                         .padding(.leading, 46)
                 }
-            }
-        }
-        .card()
+                .contentShape(.rect)
     }
 }
 

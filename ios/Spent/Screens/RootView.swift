@@ -11,7 +11,7 @@ struct EntryRequest: Identifiable {
     var editing: Expense?
     /// For new entries: today, or a day in the period on screen.
     var defaultDate: String
-    /// For new entries from a category's page (phase 2); else the last one used.
+    /// For new entries from a category's page; else the last one used.
     var defaultCategory: Category?
 }
 
@@ -23,6 +23,7 @@ struct RootView: View {
     @State private var month = PeriodCfg.calendar.current
     @State private var entry: EntryRequest?
     @State private var toast: Toast?
+    @State private var addTarget = AddTarget()
 
     var body: some View {
         TabView(selection: $tab) {
@@ -30,21 +31,21 @@ struct RootView: View {
                 HomeView(month: $month, onEdit: openEdit, onSeeAll: { tab = .history })
             }
             Tab("Istorija", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: AppTab.history) {
-                ComingSoonView(title: "Istorija", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
-                               detail: "Pretraga, filteri i troškovi po danima stižu u sledećoj fazi.")
+                HistoryView(month: $month, onEdit: openEdit)
             }
             Tab("Statistika", systemImage: "chart.bar.fill", value: AppTab.stats) {
-                ComingSoonView(title: "Statistika", systemImage: "chart.bar.fill",
-                               detail: "Grafikoni, top kategorije i oznake stižu u sledećoj fazi.")
+                StatsView(onEdit: openEdit)
             }
             Tab("Još", systemImage: "ellipsis", value: AppTab.more) {
                 MoreView(showToast: show)
             }
         }
+        .environment(addTarget)
         .overlay(alignment: .bottomTrailing) {
             AddButton(action: openNew)
                 .padding(.trailing, 20)
                 .padding(.bottom, 62)
+                .ignoresSafeArea(.keyboard) // stays put; the keyboard covers it
         }
         .sheet(item: $entry) { request in
             EntryView(request: request, onDone: show)
@@ -64,7 +65,12 @@ struct RootView: View {
     }
 
     private func openNew() {
-        // from Pregled (and later Istorija) a new entry lands in the period on screen
+        // on a category's page: into that category, in the stretch on screen
+        if let category = addTarget.category, category.modelContext != nil {
+            entry = EntryRequest(defaultDate: addTarget.date, defaultCategory: category)
+            return
+        }
+        // from Pregled and Istorija a new entry lands in the period on screen
         let date = tab == .home || tab == .history
             ? settings.periodCfg.defaultDate(for: month)
             : YMD.today()
@@ -95,20 +101,5 @@ private struct AddButton: View {
         .buttonBorderShape(.circle)
         .tint(.lime)
         .accessibilityLabel("Novi trošak")
-    }
-}
-
-/// Placeholder for the tabs that come in later phases.
-struct ComingSoonView: View {
-    let title: String
-    let systemImage: String
-    let detail: String
-
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView(title, systemImage: systemImage, description: Text(detail))
-                .background(.black)
-                .navigationTitle(title)
-        }
     }
 }

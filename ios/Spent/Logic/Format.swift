@@ -21,6 +21,22 @@ nonisolated enum Fmt {
     static func din(_ n: Int) -> String { "\(num(n)) din" }
     static func din(_ n: Double) -> String { "\(num(n)) din" }
 
+    /// 12400 → "12,4k", 900 → "900"
+    static func compact(_ n: Int) -> String {
+        guard abs(n) >= 1000 else { return num(n) }
+        let rounded = (Double(n) / 100).rounded() / 10
+        return (rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded))
+            .replacingOccurrences(of: ".", with: ",") + "k"
+    }
+
+    /// Chart axis ticks are halves of round numbers, so keep the second decimal: 1250 → "1,25k".
+    static func tick(_ n: Double) -> String {
+        guard n >= 1000 else { return num(n) }
+        let k = (n / 10).rounded() / 100
+        let s = k == k.rounded() ? String(Int(k)) : String(k)
+        return s.replacingOccurrences(of: ".", with: ",") + "k"
+    }
+
     static let monthsNom = ["Januar", "Februar", "Mart", "April", "Maj", "Jun", "Jul", "Avgust",
                             "Septembar", "Oktobar", "Novembar", "Decembar"]
     /// Locative: "u avgustu"

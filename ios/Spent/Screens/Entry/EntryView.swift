@@ -329,31 +329,3 @@ struct EntryView: View {
         dismiss()
     }
 }
-
-/// A pill-shaped choice: lime ring when selected.
-private struct Chip: View {
-    let title: String
-    var systemImage: String?
-    let selected: Bool
-    var compact = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let systemImage { Image(systemName: systemImage).font(.footnote) }
-                Text(title)
-            }
-            .font(compact ? .footnote.weight(.medium) : .subheadline.weight(.medium))
-            .foregroundStyle(selected ? .white : .ink2)
-            .padding(.horizontal, compact ? 14 : 16)
-            .padding(.vertical, 8)
-            .background(selected ? Color.lime.opacity(0.18) : .white.opacity(0.06), in: .capsule)
-            .overlay {
-                if selected { Capsule().strokeBorder(.lime, lineWidth: 1.5) }
-            }
-        }
-        .buttonStyle(.plain)
-        .lineLimit(1)
-    }
-}

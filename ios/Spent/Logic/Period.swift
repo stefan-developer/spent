@@ -49,6 +49,14 @@ nonisolated extension PeriodCfg {
     /// Where a new entry lands by default: today, or inside the period on screen.
     func defaultDate(for p: Month) -> String { range(p).clampedToday }
 
+    /// How far forward the period switcher goes: always one period past now (to enter
+    /// ahead), further only as far as entries exist.
+    func furthest(lastDate: String?) -> Month {
+        let ahead = current.adding(1)
+        guard let lastDate else { return ahead }
+        return max(ahead, period(of: lastDate))
+    }
+
     /// The same point in time through another cut: today if p is under way, else p's middle.
     func remap(_ p: Month, to other: PeriodCfg) -> Month {
         let r = range(p)
@@ -133,5 +141,80 @@ nonisolated extension PeriodCfg {
     /// The period before p, after "nego": "u septembru" / "od prošle plate".
     func prevPhrase(_ p: Month) -> String {
         salary ? "od prošle plate" : "u \(Fmt.monthsLoc[p.adding(-1).month])"
+    }
+}
+
+// MARK: - Spans: a category seen by week, period or year
+
+/// How far a category page looks: Monday–Sunday, one period (month or salary), or a calendar year.
+nonisolated enum Span: Hashable, CaseIterable {
+    case week, month, year
+}
+
+nonisolated extension PeriodCfg {
+    /// The week, period or calendar year that ymd falls in.
+    func spanRange(_ span: Span, _ ymd: String) -> DayRange {
+        switch span {
+        case .month:
+            return range(period(of: ymd))
+        case .year:
+            let year = String(ymd.prefix(4))
+            let start = "\(year)-01-01", end = "\(year)-12-31"
+            return DayRange(start: start, end: end, days: YMD.daysBetween(start, end) + 1)
+        case .week:
+            // Calendar weekday: 1 = Sunday … 7 = Saturday; days back to Monday
+            let weekday = YMD.calendar.component(.weekday, from: YMD.date(ymd))
+            let start = YMD.addDays(ymd, -((weekday + 5) % 7))
+            return DayRange(start: start, end: YMD.addDays(start, 6), days: 7)
+        }
+    }
+
+    /// The span just before (-1) or after (+1) r.
+    func spanStep(_ span: Span, _ r: DayRange, _ dir: Int) -> DayRange {
+        spanRange(span, dir < 0 ? YMD.addDays(r.start, -1) : YMD.addDays(r.end, 1))
+    }
+
+    /// Switching from r (looked at through the day `at`) to another span: the span holding
+    /// that day, unless it hangs mostly outside r (November → the week of Mon 30 Nov), then
+    /// its neighbour inside r. Returns the day to look at from then on; `at` itself when it
+    /// still fits, so November → Godina → Mesec comes back to November.
+    func switchSpan(to: Span, from r: DayRange, at: String) -> String {
+        var range = spanRange(to, at)
+        if at != YMD.today() && Self.overlapDays(range, r) * 2 < min(range.days, r.days) {
+            range = spanStep(to, range, at >= r.end ? -1 : 1)
+        }
+        return range.contains(at) ? at : range.clampedToday
+    }
+
+    private static func overlapDays(_ a: DayRange, _ b: DayRange) -> Int {
+        let start = max(a.start, b.start), end = min(a.end, b.end)
+        return start > end ? 0 : YMD.daysBetween(start, end) + 1
+    }
+
+    /// After "Potrošeno" / "Nema troškova": "ove nedelje", "u oktobru", "od oktobarske plate", "u 2025."…
+    func spanPhrase(_ span: Span, _ r: DayRange) -> String {
+        let today = YMD.today()
+        switch span {
+        case .month:
+            return phrase(period(of: r.start))
+        case .year:
+            return r.start.prefix(4) == today.prefix(4) ? "ove godine" : "u \(r.start.prefix(4))."
+        case .week:
+            let thisWeek = spanRange(.week, today).start
+            if r.start == thisWeek { return "ove nedelje" }
+            if r.start == YMD.addDays(thisWeek, -7) { return "prošle nedelje" }
+            if r.start == YMD.addDays(thisWeek, 7) { return "sledeće nedelje" }
+            return r.label
+        }
+    }
+
+    /// The span before r, after "nego": "prošle nedelje", "u septembru", "u 2024."…
+    func spanPrevPhrase(_ span: Span, _ r: DayRange) -> String {
+        let current = r.contains(YMD.today())
+        switch span {
+        case .month: return prevPhrase(period(of: r.start))
+        case .year: return current ? "prošle godine" : "u \(YMD.parts(r.start).year - 1)."
+        case .week: return current ? "prošle nedelje" : "prethodne nedelje"
+        }
     }
 }

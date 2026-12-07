@@ -38,6 +38,8 @@ struct CategoryBarRow: View {
     let category: Category
     let total: Int
     let max: Int
+    /// The row opens the category's page.
+    var showsChevron = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -50,11 +52,18 @@ struct CategoryBarRow: View {
                 Text(Fmt.din(total))
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
+                if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.ink3)
+                }
             }
             Bar(fraction: max > 0 ? Swift.max(0.02, Double(total) / Double(max)) : 0,
                 fill: category.color.color, track: .white.opacity(0.06))
                 .padding(.leading, 46)
+                .padding(.trailing, showsChevron ? 18 : 0)
         }
+        .contentShape(.rect)
     }
 }
 
@@ -62,14 +71,17 @@ struct CategoryBarRow: View {
 struct ExpenseRow: View {
     let expense: Expense
     var showDay = false
+    /// The list is already one category: lead with the note instead.
+    var noteAsTitle = false
 
     var body: some View {
         let category = expense.category
-        let subtitle = expense.note ?? (showDay ? Fmt.dayLabel(expense.date) : nil)
+        let title = (noteAsTitle ? expense.note : nil) ?? category?.name ?? "Nepoznato"
+        let subtitle = (noteAsTitle ? nil : expense.note) ?? (showDay ? Fmt.dayLabel(expense.date) : nil)
         HStack(spacing: 12) {
             CategoryTile(icon: category?.icon ?? "📦", color: category?.color ?? .gray, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(category?.name ?? "Nepoznato")
+                Text(title)
                     .font(.system(size: 15, weight: .medium))
                     .lineLimit(1)
                 if subtitle != nil || expense.tag != nil {
