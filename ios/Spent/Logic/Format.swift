@@ -1,0 +1,54 @@
+import Foundation
+
+/// Number and date wording (src/lib/format.ts).
+nonisolated enum Fmt {
+    private static let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "sr_Latn_RS")
+        f.numberStyle = .decimal
+        f.maximumFractionDigits = 0
+        return f
+    }()
+
+    /// 12400 → "12.400"
+    static func num(_ n: Int) -> String {
+        numberFormatter.string(from: NSNumber(value: n)) ?? String(n)
+    }
+
+    static func num(_ n: Double) -> String { num(Int(n.rounded())) }
+
+    /// 12400 → "12.400 din"
+    static func din(_ n: Int) -> String { "\(num(n)) din" }
+    static func din(_ n: Double) -> String { "\(num(n)) din" }
+
+    static let monthsNom = ["Januar", "Februar", "Mart", "April", "Maj", "Jun", "Jul", "Avgust",
+                            "Septembar", "Oktobar", "Novembar", "Decembar"]
+    /// Locative: "u avgustu"
+    static let monthsLoc = ["januaru", "februaru", "martu", "aprilu", "maju", "junu", "julu",
+                            "avgustu", "septembru", "oktobru", "novembru", "decembru"]
+    /// Genitive: "10. oktobra"
+    static let monthsGen = ["januara", "februara", "marta", "aprila", "maja", "juna", "jula",
+                            "avgusta", "septembra", "oktobra", "novembra", "decembra"]
+    static let monthsShort = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep",
+                              "okt", "nov", "dec"]
+    /// Indexed by Calendar weekday (1 = Sunday).
+    private static let weekdays = ["", "nedelja", "ponedeljak", "utorak", "sreda", "četvrtak",
+                                   "petak", "subota"]
+
+    /// "Danas" / "Juče" / "Sutra" / "petak, 29. avg"
+    static func dayLabel(_ ymd: String) -> String {
+        let today = YMD.today()
+        if ymd == today { return "Danas" }
+        if ymd == YMD.addDays(today, -1) { return "Juče" }
+        if ymd == YMD.addDays(today, 1) { return "Sutra" }
+        let p = YMD.parts(ymd)
+        let weekday = YMD.calendar.component(.weekday, from: YMD.date(ymd))
+        return "\(weekdays[weekday]), \(p.day). \(monthsShort[p.month - 1])"
+    }
+
+    /// "29. avg 2026."
+    static func fullDate(_ ymd: String) -> String {
+        let p = YMD.parts(ymd)
+        return "\(p.day). \(monthsShort[p.month - 1]) \(p.year)."
+    }
+}
