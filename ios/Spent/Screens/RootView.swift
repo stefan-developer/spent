@@ -66,7 +66,7 @@ struct RootView: View {
 
     private func openNew() {
         // on a category's page: into that category, in the stretch on screen
-        if let category = addTarget.category, category.modelContext != nil {
+        if let category = addTarget.category, category.modelContext != nil, !category.isDeleted {
             entry = EntryRequest(defaultDate: addTarget.date, defaultCategory: category)
             return
         }

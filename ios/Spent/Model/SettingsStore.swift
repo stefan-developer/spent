@@ -18,7 +18,7 @@ nonisolated struct Salary: Codable, Equatable {
 /// App settings (src/lib/settings.ts), kept in UserDefaults as one JSON value.
 nonisolated struct Settings: Codable, Equatable {
     var monthlyBudget: Int?
-    /// Once set, Pregled gets the Mesec / Plata switch (phase 3).
+    /// Once set, Pregled gets the Mesec / Plata switch.
     var salary: Salary?
     var view: View?
 

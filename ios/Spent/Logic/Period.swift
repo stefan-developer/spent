@@ -114,11 +114,14 @@ nonisolated extension PeriodCfg {
         p.year == current.year ? "" : " \(p.year)."
     }
 
-    /// "Oktobarska plata"
-    static func salaryName(_ p: Month) -> String {
-        let a = adj[p.month]
-        return a.prefix(1).uppercased() + a.dropFirst() + "a plata"
+    /// "Oktobarska" (month 0–11)
+    static func salaryAdj(_ month: Int) -> String {
+        let a = adj[month]
+        return a.prefix(1).uppercased() + a.dropFirst() + "a"
     }
+
+    /// "Oktobarska plata"
+    static func salaryName(_ p: Month) -> String { salaryAdj(p.month) + " plata" }
 
     /// "Oktobar" / "Oktobarska plata"
     func name(_ p: Month) -> String {

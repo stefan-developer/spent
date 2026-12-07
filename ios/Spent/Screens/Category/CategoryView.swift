@@ -10,6 +10,7 @@ struct CategoryView: View {
 
     @Environment(SettingsStore.self) private var settings
     @Environment(AddTarget.self) private var addTarget
+    @Environment(\.dismiss) private var dismiss
     @Query private var expenses: [Expense]
 
     @State private var span: Span = .month
@@ -24,6 +25,15 @@ struct CategoryView: View {
     }
 
     var body: some View {
+        if category.modelContext == nil || category.isDeleted {
+            // deleted in Još while this page was open in another tab
+            Color.black.onAppear { dismiss() }
+        } else {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let cfg = settings.periodCfg
         let range = cfg.spanRange(span, at)
         let prevRange = cfg.spanStep(span, range, -1)

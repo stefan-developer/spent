@@ -2,46 +2,60 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Još. For now only the backup, so real data can come over from the web app;
-/// categories, budget and payday arrive in phase 3.
+/// Još (src/screens/More.tsx): categories, the monthly budget and payday, and the data.
 struct MoreView: View {
     var showToast: (String) -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(SettingsStore.self) private var settings
-    @Query private var categories: [Category]
+    @Query(sort: \Category.order) private var categories: [Category]
     @Query private var expenses: [Expense]
 
-    @State private var exportDocument: BackupDocument?
+    @State private var editor: Editor?
+    @State private var exportFile: ExportFile?
     @State private var showExporter = false
     @State private var showImporter = false
     @State private var pendingImport: Data?
 
+    /// Which editor sheet is open.
+    private enum Editor: Identifiable {
+        case category(Category?)
+        case budget
+        case salary
+
+        var id: String {
+            switch self {
+            case .category(let c): c.map { "category-\($0.persistentModelID.hashValue)" } ?? "category-new"
+            case .budget: "budget"
+            case .salary: "salary"
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Button(action: export) {
-                        MoreRow(title: "Sačuvaj backup (JSON)", subtitle: "Kompletna kopija svih podataka",
-                                systemImage: "square.and.arrow.down.fill", tint: .lime)
-                    }
-                    Button { showImporter = true } label: {
-                        MoreRow(title: "Uvezi backup", subtitle: "Zamenjuje postojeće podatke",
-                                systemImage: "square.and.arrow.up.fill", tint: ColorSlot.blue.color)
-                    }
-                } header: {
-                    Text("Podaci")
-                } footer: {
-                    Text("\(expenses.count) troškova · \(categories.count) kategorija. Backup iz web aplikacije (Još → Sačuvaj backup) uvozi se ovde.")
-                }
+                categoriesSection
+                budgetSection
+                dataSection
+                aboutSection
             }
             .scrollContentBackground(.hidden)
             .background(.black)
             .navigationTitle("Još")
+            .navigationSubtitle("Kategorije, budžet i podaci")
+            .contentMargins(.bottom, 80, for: .scrollContent) // room for the floating +
         }
-        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .json,
-                      defaultFilename: Backup.exportFilename) { result in
-            if case .success = result { showToast("Backup sačuvan") }
+        .sheet(item: $editor) { editor in
+            switch editor {
+            case .category(let c): CategoryEditor(category: c, onDone: showToast)
+            case .budget: BudgetEditor(budget: settings.value.monthlyBudget, onDone: showToast)
+            case .salary: SalaryEditor(salary: settings.value.salary, onDone: showToast)
+            }
+        }
+        .fileExporter(isPresented: $showExporter, document: exportFile, contentType: exportFile?.type ?? .json,
+                      defaultFilename: exportFile?.filename) { result in
+            if case .success = result, let message = exportFile?.message { showToast(message) }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json, .plainText]) { result in
             guard case .success(let url) = result else { return }
@@ -64,12 +78,117 @@ struct MoreView: View {
         }
     }
 
-    private func export() {
+    // MARK: Sections
+
+    private var categoriesSection: some View {
+        Section("Kategorije") {
+            ForEach(categories) { c in
+                Button { editor = .category(c) } label: {
+                    HStack(spacing: 12) {
+                        CategoryTile(icon: c.icon, color: c.color, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.name)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            if let budget = c.budget, budget > 0 {
+                                Text("Limit \(Fmt.din(budget))").font(.caption).foregroundStyle(.ink3)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "pencil")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.ink3)
+                    }
+                }
+                .listRowBackground(Color.surface)
+            }
+            Button { editor = .category(nil) } label: {
+                Label("Nova kategorija", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.lime)
+                    .frame(maxWidth: .infinity)
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    private var budgetSection: some View {
+        Section("Budžet") {
+            Button { editor = .budget } label: {
+                MoreRow(title: "Mesečni budžet",
+                        subtitle: settings.value.monthlyBudget.map { Fmt.din($0) } ?? "Nije podešen",
+                        systemImage: "wallet.bifold.fill", tint: .lime, chevron: true)
+            }
+            .listRowBackground(Color.surface)
+            Button { editor = .salary } label: {
+                MoreRow(title: "Od plate do plate",
+                        subtitle: settings.value.salary.map { "Plata stiže \($0.day). u mesecu" } ?? "Nije podešeno",
+                        systemImage: "banknote.fill", tint: ColorSlot.yellow.color, chevron: true)
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    private var dataSection: some View {
+        Section {
+            Button(action: exportBackup) {
+                MoreRow(title: "Sačuvaj backup (JSON)", subtitle: "Kompletna kopija svih podataka",
+                        systemImage: "square.and.arrow.down.fill", tint: .lime)
+            }
+            .listRowBackground(Color.surface)
+            Button(action: exportCSV) {
+                MoreRow(title: "Izvezi CSV", subtitle: "Za Excel ili Google Sheets",
+                        systemImage: "tablecells.fill", tint: ColorSlot.aqua.color)
+            }
+            .listRowBackground(Color.surface)
+            Button { showImporter = true } label: {
+                MoreRow(title: "Uvezi backup", subtitle: "Zamenjuje postojeće podatke",
+                        systemImage: "square.and.arrow.up.fill", tint: ColorSlot.blue.color)
+            }
+            .listRowBackground(Color.surface)
+        } header: {
+            Text("Podaci")
+        } footer: {
+            Text("\(Fmt.num(expenses.count)) unosa · \(categories.count) kategorija. Backup iz web aplikacije (Još → Sačuvaj backup) uvozi se ovde.")
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            HStack(alignment: .top, spacing: 12) {
+                MoreIcon(systemImage: "checkmark.shield.fill", tint: .lime)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Spent v0.1").font(.subheadline.weight(.medium))
+                    Text("Svi podaci ostaju u tvom telefonu — nema servera, naloga ni praćenja. Povremeno sačuvaj backup za svaki slučaj.")
+                        .font(.caption)
+                        .foregroundStyle(.ink2)
+                }
+            }
+            .padding(.vertical, 4)
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    // MARK: Data
+
+    private func exportBackup() {
         do {
-            exportDocument = BackupDocument(data: try Backup.export(context, settings: settings.value))
+            exportFile = ExportFile(data: try Backup.export(context, settings: settings.value), type: .json,
+                                    filename: Backup.exportFilename, message: "Backup sačuvan")
             showExporter = true
         } catch {
             showToast("Backup nije uspeo")
+        }
+    }
+
+    private func exportCSV() {
+        do {
+            exportFile = ExportFile(data: try Backup.csv(context), type: .commaSeparatedText,
+                                    filename: Backup.csvFilename, message: "CSV sačuvan")
+            showExporter = true
+        } catch {
+            showToast("Izvoz nije uspeo")
         }
     }
 
@@ -85,34 +204,59 @@ struct MoreView: View {
     }
 }
 
+private struct MoreIcon: View {
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: 36, height: 36)
+            .background(tint.opacity(0.16), in: .rect(cornerRadius: 10))
+    }
+}
+
 private struct MoreRow: View {
     let title: String
     let subtitle: String
     let systemImage: String
     let tint: Color
+    var chevron = false
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 36, height: 36)
-                .background(tint.opacity(0.16), in: .rect(cornerRadius: 10))
+            MoreIcon(systemImage: systemImage, tint: tint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.white)
                 Text(subtitle).font(.caption).foregroundStyle(.ink3)
+            }
+            if chevron {
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.ink3)
             }
         }
     }
 }
 
-/// The backup as a file for the system's "save to Files" sheet.
-nonisolated struct BackupDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.json]
+/// A backup or CSV as a file for the system's "save to Files" sheet.
+nonisolated struct ExportFile: FileDocument {
+    static let readableContentTypes: [UTType] = [.json, .commaSeparatedText]
 
     var data: Data
+    var type: UTType = .json
+    var filename = ""
+    /// The toast once it's saved.
+    var message = ""
 
-    init(data: Data) { self.data = data }
+    init(data: Data, type: UTType, filename: String, message: String) {
+        self.data = data
+        self.type = type
+        self.filename = filename
+        self.message = message
+    }
 
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()

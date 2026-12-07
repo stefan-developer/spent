@@ -33,12 +33,13 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
 
 ## Stanje (7. 12. 2026)
 
-- Faza 1 je gotova na branchu `ios/faza-1` (necommitovano dok korisnik ne kaže). Proverena u simulatoru iPhone 17: uvoz/izvoz backupa (i kroz Fajlove), novi trošak, izmena, brisanje, čuvanje posle ponovnog pokretanja.
+- Faza 1 je gotova na branchu `ios/faza-1` (pushovano). Proverena u simulatoru iPhone 17: uvoz/izvoz backupa (i kroz Fajlove), novi trošak, izmena, brisanje, čuvanje posle ponovnog pokretanja.
 - Korisnikov telefon: iPhone 17, iOS 27.2.1. Deployment target 26.0, bundle id `io.github.stefan-developer.spent`.
 - `Tab(role: .search)` na iOS 27 ulazi u traku umesto da stoji odvojeno, pa je „+“ plutajuće `.glassProminent` dugme iznad trake (`RootView.swift`).
-- Datum troška ostaje string `YYYY-MM-DD` kao na webu; `Logic/Period.swift` je verni prevod `period.ts` (i platni periodi, još bez UI-ja).
+- Datum troška ostaje string `YYYY-MM-DD` kao na webu; `Logic/Period.swift` je verni prevod `period.ts` (i platni periodi).
 - Debug launch argumenti za simulator: `-importBackup <putanja>` i `-exportBackup <putanja>` (`Debug/DebugLaunch.swift`).
 - Faza 2 je gotova na branchu `ios/faza-2` (od `ios/faza-1`). Istorija ima Apple-ovu pretragu (`.searchable`, uvek vidljiva) i čipove; mesec deli sa Pregledom. Grafikoni su Swift Charts (`UI/TrendChart.swift`), dodir na stub pokazuje iznos. Stranica kategorije se gura u NavigationStack taba (iz Pregleda i Statistike); „+“ tada dodaje u tu kategoriju preko `AddTarget` (stranica ga zauzme na pojavljivanju, pusti pri odlasku ili promeni taba).
+- Faza 3 je gotova na branchu `ios/faza-3` (od `ios/faza-2`). Još je `List` sa sekcijama Kategorije, Budžet, Podaci; editori su sheetovi sa zajedničkim okvirom `EditorSheet` (× i ✓ u toolbaru, `Screens/More/Editors.swift`). Kategorija: 64 emojija ili svoj, 9 boja, limit; brisanje pita i briše i njene unose. Plata traži samo dan, naziv plate (prethodni/ovaj mesec) se sam predloži; prvo čuvanje uključi prikaz Plata, a prekidač Mesec/Plata (`UI/PeriodToggle.swift`) stoji levo u toolbaru Pregleda kad je plata podešena. CSV izvoz je isti kao na webu (BOM, `;`).
 
 ## Faze
 
@@ -48,7 +49,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
    - `TabView` sa Pregled, Istorija, Statistika, Još. Za sada je popunjen samo Pregled: zbir perioda, promena u odnosu na prethodni, mesečni budžet, potrošnja po kategorijama, nedavni troškovi, promena meseca (kalendarski periodi; plata dolazi u fazi 3).
    - Novi trošak i izmena iz istaknutog staklenog „+“: iznos na numeričkoj tastaturi, mreža kategorija, datum (Danas / Juče / izbor, dozvoljeni i budući datumi), predlozi oznaka po kategoriji, beleška; brisanje pri izmeni.
 2. **(gotova)** Istorija (pretraga, filteri, po danima), Statistika (6 perioda, pločice, top kategorije, oznake), stranica kategorije (Nedelja/Mesec/Godina, grafikon, „+“ koji unapred bira kategoriju).
-3. Još: uređivanje kategorija (emoji, 9 boja, limit), mesečni budžet, period od plate do plate sa prekidačem Mesec/Plata, backup.
+3. **(gotova)** Još: uređivanje kategorija (emoji, 9 boja, limit), mesečni budžet, period od plate do plate sa prekidačem Mesec/Plata, backup.
 4. Widgeti, App Intents/Siri, Kontrolni centar.
 
 ## Provera

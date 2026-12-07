@@ -75,6 +75,28 @@ enum Backup {
         return try encoder.encode(file)
     }
 
+    // MARK: CSV
+
+    static var csvFilename: String { "spent-expenses-\(YMD.today()).csv" }
+
+    /// Every expense as a row for Excel or Google Sheets (src/lib/backup.ts, `exportCSV`):
+    /// semicolons between columns, and a BOM so Excel reads š, č, ž as UTF-8.
+    static func csv(_ context: ModelContext) throws -> Data {
+        let expenses = try context.fetch(FetchDescriptor<Expense>(
+            sortBy: [SortDescriptor(\.date), SortDescriptor(\.createdAt)]))
+        func escape(_ v: String) -> String {
+            v.contains(where: { $0 == "\"" || $0 == ";" || $0 == "\n" })
+                ? "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+                : v
+        }
+        var rows = ["Datum;Iznos;Kategorija;Oznaka;Beleška"]
+        for e in expenses {
+            rows.append([e.date, String(e.amount), escape(e.category?.name ?? ""), escape(e.tag ?? ""),
+                         escape(e.note ?? "")].joined(separator: ";"))
+        }
+        return Data(("\u{FEFF}" + rows.joined(separator: "\n")).utf8)
+    }
+
     // MARK: Import
 
     /// Replaces all categories and expenses with the backup's contents, and takes its budget

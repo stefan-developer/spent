@@ -42,6 +42,9 @@ struct HomeView: View {
             .background(.black)
             .navigationTitle(cfg.title(month))
             .toolbar {
+                if settings.value.salary != nil {
+                    ToolbarItem(placement: .topBarLeading) { PeriodToggle() }
+                }
                 StepperToolbar(prevLabel: cfg.prevLabel, nextLabel: cfg.nextLabel,
                                canNext: month < cfg.furthest(lastDate: expenses.map(\.date).max()),
                                onPrev: { month = month.adding(-1) },
