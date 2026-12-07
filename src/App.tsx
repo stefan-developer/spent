@@ -23,6 +23,7 @@ export default function App() {
   }
   const [entryOpen, setEntryOpen] = useState(false)
   const [entryDate, setEntryDate] = useState(todayStr)
+  const [entryCat, setEntryCat] = useState<number | undefined>()
   const [editing, setEditing] = useState<Expense | undefined>()
   const [catView, setCatView] = useState<{ category: Category; month: Month } | null>(null)
   const [toast, setToast] = useState('')
@@ -59,12 +60,16 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(''), 2400)
   }
 
-  const openNew = () => {
-    // from Pregled / Istorija a new entry lands in the period on screen
-    setEntryDate(tab === 'home' || tab === 'history' ? defaultDateFor(month, cfg) : todayStr())
+  const startEntry = (date: string, categoryId?: number) => {
+    setEntryDate(date)
+    setEntryCat(categoryId)
     setEditing(undefined)
     setEntryOpen(true)
   }
+
+  // from Pregled / Istorija a new entry lands in the period on screen
+  const openNew = () =>
+    startEntry(tab === 'home' || tab === 'history' ? defaultDateFor(month, cfg) : todayStr())
 
   const openEdit = (e: Expense) => {
     setEditing(e)
@@ -96,12 +101,14 @@ export default function App() {
           initialMonth={catView.month}
           onClose={() => setCatView(null)}
           onEdit={openEdit}
+          onAdd={(date) => startEntry(date, catView.category.id)}
         />
       )}
       <EntryPage
         open={entryOpen}
         editing={editing}
         defaultDate={entryDate}
+        defaultCategory={entryCat}
         onClose={() => setEntryOpen(false)}
         onDone={showToast}
       />

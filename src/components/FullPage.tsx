@@ -16,6 +16,7 @@ export default function FullPage({
   onSave,
   saveDisabled,
   headerRight,
+  floating,
   children,
 }: {
   open: boolean
@@ -24,6 +25,7 @@ export default function FullPage({
   onSave?: () => void
   saveDisabled?: boolean
   headerRight?: ReactNode
+  floating?: ReactNode // floats bottom-right, where the tab bar's + sits
   children: ReactNode
 }) {
   // latest onClose without re-running the effect below, which would reorder the stack
@@ -58,7 +60,7 @@ export default function FullPage({
       aria-modal="true"
     >
       <div
-        className="mx-auto w-full max-w-md px-5 pb-16"
+        className={`mx-auto w-full max-w-md px-5 ${floating ? 'pb-28' : 'pb-16'}`}
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 14px)' }}
       >
         <div className="flex items-center justify-between">
@@ -93,6 +95,17 @@ export default function FullPage({
         <h1 className="mt-4 text-[28px] font-bold leading-tight">{title}</h1>
         {children}
       </div>
+      {/* inside the dialog, so VoiceOver reaches it; a page stacked on top covers it */}
+      {floating && (
+        <div
+          className="pointer-events-none fixed inset-x-0 z-10"
+          style={{ bottom: 'var(--float-bottom)' }}
+        >
+          <div className="mx-auto flex w-full max-w-md justify-end px-4 *:pointer-events-auto">
+            {floating}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

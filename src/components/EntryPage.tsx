@@ -20,12 +20,14 @@ export default function EntryPage({
   open,
   editing,
   defaultDate,
+  defaultCategory,
   onClose,
   onDone,
 }: {
   open: boolean
   editing?: Expense
   defaultDate: string // for new entries: today, or a day in the period on screen
+  defaultCategory?: number // for new entries from a category's page; else the last one used
   onClose: () => void
   onDone: (msg: string) => void
 }) {
@@ -54,12 +56,12 @@ export default function EntryPage({
       setNote('')
       setDate(defaultDate)
       const last = Number(localStorage.getItem(LAST_CAT_KEY))
-      setCategoryId(Number.isFinite(last) && last > 0 ? last : null)
+      setCategoryId(defaultCategory ?? (Number.isFinite(last) && last > 0 ? last : null))
       // focus after the slide-in so the native numeric keyboard comes up right away
       setTimeout(() => amountRef.current?.focus(), 380)
     }
     setAskDelete(false)
-  }, [open, editing, defaultDate])
+  }, [open, editing, defaultDate, defaultCategory])
 
   const validCatId = useMemo(
     () => (categories.some((c) => c.id === categoryId) ? categoryId : null),

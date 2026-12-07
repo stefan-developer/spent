@@ -113,7 +113,7 @@ export default function TabBar({
       <div aria-hidden className="scroll-edge pointer-events-none fixed inset-x-0 bottom-0 z-30" />
       <div
         className="fixed inset-x-0 z-40"
-        style={{ bottom: 'max(calc(env(safe-area-inset-bottom) - 8px), 12px)' }}
+        style={{ bottom: 'var(--float-bottom)' }}
       >
         <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4">
           <nav className="lg h-[62px] flex-1 select-none rounded-full p-1" aria-label="Navigacija">

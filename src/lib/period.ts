@@ -94,14 +94,14 @@ export function daysLeft(r: Range): number | null {
   return today < r.start || today > r.end ? null : daysBetween(today, r.end) + 1
 }
 
-/** Where a new entry lands by default: today, or inside the period on screen. */
-export function defaultDateFor(p: Month, cfg: PeriodCfg): string {
-  const r = periodRange(p, cfg)
+/** Today if it falls in r, else r's nearer end. */
+export function clampToday(r: Range): string {
   const today = todayStr()
-  if (today < r.start) return r.start
-  if (today > r.end) return r.end
-  return today
+  return today < r.start ? r.start : today > r.end ? r.end : today
 }
+
+/** Where a new entry lands by default: today, or inside the period on screen. */
+export const defaultDateFor = (p: Month, cfg: PeriodCfg) => clampToday(periodRange(p, cfg))
 
 /** The same point in time through another cut: today if p is under way, else p's middle. */
 export function remapPeriod(p: Month, from: PeriodCfg, to: PeriodCfg): Month {
@@ -168,10 +168,83 @@ const shortDate = (ymd: string, withYear: boolean) => {
   return `${d}. ${MONTHS_SHORT[m - 1]}${withYear ? ` ${y}.` : ''}`
 }
 
-/** "10. okt – 9. nov"; years only where they aren't this one. */
+/** "10. okt – 9. nov", "7. – 13. dec"; years only where they aren't this one. */
 export function rangeLabel(r: Range): string {
   const thisYear = new Date().getFullYear()
   const sy = Number(r.start.slice(0, 4))
   const ey = Number(r.end.slice(0, 4))
-  return `${shortDate(r.start, sy !== ey && sy !== thisYear)} – ${shortDate(r.end, ey !== thisYear)}`
+  const end = shortDate(r.end, ey !== thisYear)
+  if (r.start.slice(0, 7) === r.end.slice(0, 7)) return `${Number(r.start.slice(8))}. – ${end}`
+  return `${shortDate(r.start, sy !== ey && sy !== thisYear)} – ${end}`
+}
+
+// ---------- spans: a category seen by week, period or year ----------
+
+export type Span = 'week' | 'month' | 'year'
+
+export function addDays(ymd: string, n: number): string {
+  const d = parseYMD(ymd)
+  d.setDate(d.getDate() + n)
+  return toYMD(d)
+}
+
+/** The week (Monday–Sunday), period (month or salary) or calendar year that ymd falls in. */
+export function spanRange(span: Span, ymd: string, cfg: PeriodCfg): Range {
+  if (span === 'month') return periodRange(periodOf(ymd, cfg), cfg)
+  if (span === 'year') {
+    const start = `${ymd.slice(0, 4)}-01-01`
+    const end = `${ymd.slice(0, 4)}-12-31`
+    return { start, end, days: daysBetween(start, end) + 1 }
+  }
+  const start = addDays(ymd, -((parseYMD(ymd).getDay() + 6) % 7))
+  return { start, end: addDays(start, 6), days: 7 }
+}
+
+/** The span just before (-1) or after (+1) r. */
+export const spanStep = (span: Span, r: Range, dir: -1 | 1, cfg: PeriodCfg) =>
+  spanRange(span, dir < 0 ? addDays(r.start, -1) : addDays(r.end, 1), cfg)
+
+const overlapDays = (a: Range, b: Range) => {
+  const start = a.start > b.start ? a.start : b.start
+  const end = a.end < b.end ? a.end : b.end
+  return start > end ? 0 : daysBetween(start, end) + 1
+}
+
+/**
+ * Switching from r (looked at through the day `at`) to another span: the span holding
+ * that day — unless it hangs mostly outside r (November → the week of Mon 30 Nov),
+ * then its neighbour inside r. Returns the day to look at from then on; `at` itself
+ * when it still fits, so November → Godina → Mesec comes back to November.
+ */
+export function switchSpan(to: Span, r: Range, at: string, cfg: PeriodCfg): string {
+  let range = spanRange(to, at, cfg)
+  if (at !== todayStr() && overlapDays(range, r) * 2 < Math.min(range.days, r.days)) {
+    range = spanStep(to, range, at >= r.end ? -1 : 1, cfg)
+  }
+  return at >= range.start && at <= range.end ? at : clampToday(range)
+}
+
+/** After "Potrošeno" / "Nema troškova": "ove nedelje", "u oktobru", "od oktobarske plate", "u 2025."… */
+export function spanPhrase(span: Span, r: Range, cfg: PeriodCfg): string {
+  if (span === 'month') return periodPhrase(periodOf(r.start, cfg), cfg)
+  const today = todayStr()
+  if (span === 'year') {
+    return r.start.slice(0, 4) === today.slice(0, 4) ? 'ove godine' : `u ${r.start.slice(0, 4)}.`
+  }
+  const thisWeek = spanRange('week', today, cfg).start
+  if (r.start === thisWeek) return 'ove nedelje'
+  if (r.start === addDays(thisWeek, -7)) return 'prošle nedelje'
+  if (r.start === addDays(thisWeek, 7)) return 'sledeće nedelje'
+  return rangeLabel(r)
+}
+
+/** The span before r, after "nego": "prošle nedelje", "u septembru", "u 2024."… */
+export function spanPrevPhrase(span: Span, r: Range, cfg: PeriodCfg): string {
+  if (span === 'month') return prevPhrase(periodOf(r.start, cfg), cfg)
+  const today = todayStr()
+  const current = today >= r.start && today <= r.end
+  if (span === 'year') {
+    return current ? 'prošle godine' : `u ${Number(r.start.slice(0, 4)) - 1}.`
+  }
+  return current ? 'prošle nedelje' : 'prethodne nedelje'
 }

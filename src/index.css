@@ -37,6 +37,8 @@
   --shadow-glass: 0 12px 40px rgba(0, 0, 0, 0.6);
   --spring: cubic-bezier(0.3, 1.2, 0.5, 1); /* overshoots a little, then settles */
   --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* floating glass (tab bar, a page's + button) sits this far off the bottom */
+  --float-bottom: max(calc(env(safe-area-inset-bottom) - 8px), 12px);
   --cat-blue: #3987e5;
   --cat-orange: #d95926;
   --cat-aqua: #199e70;
