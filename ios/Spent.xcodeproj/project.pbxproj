@@ -381,6 +381,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Spent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HP3A93YAPA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Spent;
@@ -419,6 +420,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Spent.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HP3A93YAPA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Spent;
@@ -455,6 +457,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/SpentWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HP3A93YAPA;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/SpentWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Spent;
@@ -485,6 +488,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/SpentWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HP3A93YAPA;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/SpentWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Spent;
