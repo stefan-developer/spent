@@ -24,7 +24,7 @@ struct Bar: View {
 struct Meter: View {
     let value: Int
     let max: Int
-    var hue: Color = .lime
+    var hue: Color = .brand
 
     var body: some View {
         let fraction = max > 0 ? Double(value) / Double(max) : 0

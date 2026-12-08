@@ -43,7 +43,9 @@ struct HomeView: View {
             .navigationTitle(cfg.title(month))
             .toolbar {
                 if settings.value.salary != nil {
+                    // The segmented control is glass already; without this the toolbar adds its own capsule behind it.
                     ToolbarItem(placement: .topBarLeading) { PeriodToggle() }
+                        .sharedBackgroundVisibility(.hidden)
                 }
                 StepperToolbar(prevLabel: cfg.prevLabel, nextLabel: cfg.nextLabel,
                                canNext: month < cfg.furthest(lastDate: expenses.map(\.date).max()),
@@ -145,9 +147,9 @@ private struct EmptyPeriodCard: View {
         VStack(spacing: 4) {
             Image(systemName: "leaf.fill")
                 .font(.system(size: 24))
-                .foregroundStyle(.lime)
+                .foregroundStyle(.brand)
                 .frame(width: 56, height: 56)
-                .background(.lime.opacity(0.12), in: .circle)
+                .background(.brand.opacity(0.12), in: .circle)
                 .padding(.bottom, 8)
             Text("Nema troškova u ovom \(salary ? "periodu" : "mesecu")")
                 .font(.subheadline.weight(.medium))
@@ -235,7 +237,7 @@ private struct RecentCard: View {
                 Spacer()
                 Button("Sve →", action: onSeeAll)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.lime)
+                    .foregroundStyle(.brand)
             }
             ForEach(Array(expenses.enumerated()), id: \.element.persistentModelID) { i, e in
                 if i > 0 { Divider().overlay(.white.opacity(0.07)) }

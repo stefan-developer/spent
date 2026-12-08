@@ -106,7 +106,7 @@ struct MoreView: View {
             Button { editor = .category(nil) } label: {
                 Label("Nova kategorija", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.lime)
+                    .foregroundStyle(.brand)
                     .frame(maxWidth: .infinity)
             }
             .listRowBackground(Color.surface)
@@ -118,7 +118,7 @@ struct MoreView: View {
             Button { editor = .budget } label: {
                 MoreRow(title: "Mesečni budžet",
                         subtitle: settings.value.monthlyBudget.map { Fmt.din($0) } ?? "Nije podešen",
-                        systemImage: "wallet.bifold.fill", tint: .lime, chevron: true)
+                        systemImage: "wallet.bifold.fill", tint: .brand, chevron: true)
             }
             .listRowBackground(Color.surface)
             Button { editor = .salary } label: {
@@ -134,7 +134,7 @@ struct MoreView: View {
         Section {
             Button(action: exportBackup) {
                 MoreRow(title: "Sačuvaj backup (JSON)", subtitle: "Kompletna kopija svih podataka",
-                        systemImage: "square.and.arrow.down.fill", tint: .lime)
+                        systemImage: "square.and.arrow.down.fill", tint: .brand)
             }
             .listRowBackground(Color.surface)
             Button(action: exportCSV) {
@@ -157,7 +157,7 @@ struct MoreView: View {
     private var aboutSection: some View {
         Section {
             HStack(alignment: .top, spacing: 12) {
-                MoreIcon(systemImage: "checkmark.shield.fill", tint: .lime)
+                MoreIcon(systemImage: "checkmark.shield.fill", tint: .brand)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Spent v0.1").font(.subheadline.weight(.medium))
                     Text("Svi podaci ostaju u tvom telefonu — nema servera, naloga ni praćenja. Povremeno sačuvaj backup za svaki slučaj.")

@@ -104,7 +104,7 @@ struct RootView: View {
     }
 }
 
-/// The prominent lime glass "+" floating above the tab bar.
+/// The prominent accent glass "+" floating above the tab bar.
 private struct AddButton: View {
     let action: () -> Void
 
@@ -112,12 +112,12 @@ private struct AddButton: View {
         Button(action: action) {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.onLime)
+                .foregroundStyle(.onBrand)
                 .frame(width: 42, height: 42)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
-        .tint(.lime)
+        .tint(.brand)
         .accessibilityLabel("Novi trošak")
     }
 }

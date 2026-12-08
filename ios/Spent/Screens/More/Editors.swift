@@ -156,9 +156,9 @@ struct SalaryEditor: View {
                             Text("\(d)")
                                 .font(.subheadline.weight(.semibold))
                                 .monospacedDigit()
-                                .foregroundStyle(selected ? .onLime : .ink2)
+                                .foregroundStyle(selected ? .onBrand : .ink2)
                                 .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(selected ? Color.lime : .white.opacity(0.05),
+                                .background(selected ? Color.brand : .white.opacity(0.05),
                                             in: .rect(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)

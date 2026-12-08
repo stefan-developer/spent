@@ -19,7 +19,7 @@ struct TrendPoint: Identifiable {
 /// Tapping a column shows its name and amount. Up to ~31 columns.
 struct TrendChart: View {
     let data: [TrendPoint]
-    var hue: Color = .lime
+    var hue: Color = .brand
     var flat = false
 
     @State private var picked: Int?

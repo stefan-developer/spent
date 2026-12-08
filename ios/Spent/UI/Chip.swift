@@ -7,7 +7,7 @@ struct Chip: View {
     /// A category's emoji or glyph key, drawn in the tint.
     var categoryIcon: String?
     let selected: Bool
-    var tint: Color = .lime
+    var tint: Color = .brand
     var compact = false
     let action: () -> Void
 

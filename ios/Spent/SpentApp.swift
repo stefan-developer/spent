@@ -18,7 +18,7 @@ struct SpentApp: App {
                 // Serbian month and weekday names in system controls (the date picker)
                 .environment(\.locale, Locale(identifier: "sr_Latn_RS"))
                 .preferredColorScheme(.dark)
-                .tint(.lime)
+                .tint(.brand)
         }
         .modelContainer(SharedStore.container)
     }

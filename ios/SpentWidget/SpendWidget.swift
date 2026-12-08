@@ -135,7 +135,7 @@ private struct Footer: View {
     var body: some View {
         if let share = s.budgetShare, let budget = s.budget {
             VStack(alignment: .leading, spacing: 5) {
-                Bar(share: share, tint: share > 1 ? .danger : .lime)
+                Bar(share: share, tint: share > 1 ? .danger : .brand)
                 Text(share > 1 ? "Preko za \(Fmt.num(s.total - budget))" : "Ostalo \(Fmt.num(budget - s.total))")
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(share > 1 ? .danger : .ink2)
@@ -151,7 +151,7 @@ private struct Footer: View {
             Label("\(Fmt.num(abs(diff))) \(diff > 0 ? "više" : "manje")",
                   systemImage: diff > 0 ? "arrow.up.right" : "arrow.down.right")
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(diff > 0 ? .danger : .lime)
+                .foregroundStyle(diff > 0 ? .danger : .brand)
                 .lineLimit(1)
                 .privacySensitive()
         }
@@ -200,15 +200,15 @@ private struct Bar: View {
     }
 }
 
-/// The lime "+": opens the app on a new expense.
+/// The accent "+": opens the app on a new expense.
 private struct AddButton: View {
     var body: some View {
         Button(intent: OpenNewExpenseIntent()) {
             Image(systemName: "plus")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.onLime)
+                .foregroundStyle(.onBrand)
                 .frame(width: 26, height: 26)
-                .background(Color.lime, in: .circle)
+                .background(Color.brand, in: .circle)
                 .widgetAccentable()
         }
         .buttonStyle(.plain)

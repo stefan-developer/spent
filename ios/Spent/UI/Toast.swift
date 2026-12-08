@@ -16,7 +16,7 @@ private struct ToastModifier: ViewModifier {
                     Label {
                         Text(toast.message)
                     } icon: {
-                        Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.lime)
+                        Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.brand)
                     }
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 16)

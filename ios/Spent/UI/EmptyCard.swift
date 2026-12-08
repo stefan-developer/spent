@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Nothing here" inside a card: a lime icon in a soft circle, a line, and an optional hint.
+/// "Nothing here" inside a card: an accent icon in a soft circle, a line, and an optional hint.
 struct EmptyCard: View {
     let systemImage: String
     let title: String
@@ -10,9 +10,9 @@ struct EmptyCard: View {
         VStack(spacing: 4) {
             Image(systemName: systemImage)
                 .font(.system(size: 24))
-                .foregroundStyle(.lime)
+                .foregroundStyle(.brand)
                 .frame(width: 56, height: 56)
-                .background(.lime.opacity(0.12), in: .circle)
+                .background(.brand.opacity(0.12), in: .circle)
                 .padding(.bottom, 8)
             Text(title)
                 .font(.subheadline.weight(.medium))

@@ -99,7 +99,7 @@ struct StatsView: View {
                         HStack {
                             Text("#\(t.display)")
                                 .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(active ? .lime : .white)
+                                .foregroundStyle(active ? .brand : .white)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
                             Text(Fmt.din(t.total))
@@ -107,7 +107,7 @@ struct StatsView: View {
                                 .monospacedDigit()
                         }
                         Bar(fraction: max(0.02, Double(t.total) / Double(s.topTags[0].total)),
-                            fill: active ? .lime : .lime.opacity(0.45), track: .white.opacity(0.06))
+                            fill: active ? .brand : .brand.opacity(0.45), track: .white.opacity(0.06))
                     }
                     .contentShape(.rect)
                 }

@@ -168,5 +168,5 @@ struct SpentShortcuts: AppShortcutsProvider {
         ], shortTitle: "Novi trošak", systemImageName: "square.and.pencil")
     }
 
-    static let shortcutTileColor: ShortcutTileColor = .lime
+    static let shortcutTileColor: ShortcutTileColor = .lime // Shortcuts has no plain green; its lime is the nearest
 }

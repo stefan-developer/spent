@@ -12,10 +12,11 @@ extension Color {
 }
 
 extension ShapeStyle where Self == Color {
-    /// The lime accent, #d4fb4e.
-    static var lime: Color { Color(hex: 0xd4fb4e) }
-    /// Text on the lime accent.
-    static var onLime: Color { Color(hex: 0x161a02) }
+    /// The brand accent: iOS system green (#30d158 in dark mode), and it follows Increase Contrast.
+    /// The one place to change the app's color (AccentColor in Assets is the same green).
+    static var brand: Color { .green }
+    /// Text on the brand accent.
+    static var onBrand: Color { Color(hex: 0x04210d) }
     /// Card background.
     static var surface: Color { Color(hex: 0x17171a) }
     static var surface2: Color { Color(hex: 0x232327) }
@@ -25,8 +26,8 @@ extension ShapeStyle where Self == Color {
     static var ink3: Color { Color(hex: 0x71717a) }
     static var danger: Color { Color(hex: 0xff375f) }
     static var warn: Color { Color(hex: 0xff9f0a) }
-    /// Spending less than before reads as good: lime, as on the web.
-    static var good: Color { Color(hex: 0xd4fb4e) }
+    /// Spending less than before reads as good: the brand green.
+    static var good: Color { .brand }
 }
 
 extension ColorSlot {

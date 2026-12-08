@@ -184,7 +184,7 @@ struct EntryView: View {
             if showCalendar {
                 DatePicker("Izaberi datum", selection: dateBinding, displayedComponents: .date)
                     .datePickerStyle(.graphical)
-                    .tint(.lime)
+                    .tint(.brand)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -227,12 +227,12 @@ struct EntryView: View {
         Button(action: save) {
             Text(isEditing ? "Sačuvaj izmenu" : amount > 0 ? "Sačuvaj \(Fmt.din(amount))" : "Sačuvaj")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(isValid ? .onLime : .ink3)
+                .foregroundStyle(isValid ? .onBrand : .ink3)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
         }
         .buttonStyle(.glassProminent)
-        .tint(.lime)
+        .tint(.brand)
         .disabled(!isValid)
         .padding(.top, 8)
     }
