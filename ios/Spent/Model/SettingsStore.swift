@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 /// Payday, for salary-to-salary periods.
 nonisolated struct Salary: Codable, Equatable {
@@ -15,7 +16,7 @@ nonisolated struct Salary: Codable, Equatable {
     }
 }
 
-/// App settings (src/lib/settings.ts), kept in UserDefaults as one JSON value.
+/// App settings (src/lib/settings.ts), kept in the shared UserDefaults as one JSON value.
 nonisolated struct Settings: Codable, Equatable {
     var monthlyBudget: Int?
     /// Once set, Pregled gets the Mesec / Plata switch.
@@ -23,35 +24,42 @@ nonisolated struct Settings: Codable, Equatable {
     var view: View?
 
     enum View: String, Codable { case month, salary }
+
+    static let key = "spent-settings"
+
+    /// The saved settings (the widget reads them this way too).
+    static func load() -> Settings {
+        guard let data = SharedStore.defaults.data(forKey: key),
+              let decoded = try? JSONDecoder().decode(Settings.self, from: data) else { return Settings() }
+        return decoded
+    }
+
+    /// How time is cut into periods right now.
+    var periodCfg: PeriodCfg {
+        if let salary, view == .salary {
+            return PeriodCfg(salary: true, day: salary.day, lag: salary.forPrevMonth ? 1 : 0)
+        }
+        return .calendar
+    }
 }
 
 @Observable
 final class SettingsStore {
-    private static let key = "spent-settings"
-
     private(set) var value: Settings
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: Self.key),
-           let decoded = try? JSONDecoder().decode(Settings.self, from: data) {
-            value = decoded
-        } else {
-            value = Settings()
-        }
+        value = Settings.load()
     }
 
     func update(_ change: (inout Settings) -> Void) {
         change(&value)
         if let data = try? JSONEncoder().encode(value) {
-            UserDefaults.standard.set(data, forKey: Self.key)
+            SharedStore.defaults.set(data, forKey: Settings.key)
         }
+        // the widgets cut periods and show the budget the same way
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// How time is cut into periods right now.
-    var periodCfg: PeriodCfg {
-        if let salary = value.salary, value.view == .salary {
-            return PeriodCfg(salary: true, day: salary.day, lag: salary.forPrevMonth ? 1 : 0)
-        }
-        return .calendar
-    }
+    var periodCfg: PeriodCfg { value.periodCfg }
 }

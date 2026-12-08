@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 enum AppTab: Hashable {
     case home, history, stats, more
@@ -18,12 +19,14 @@ struct EntryRequest: Identifiable {
 struct RootView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: AppTab = .home
     @State private var month = PeriodCfg.calendar.current
     @State private var entry: EntryRequest?
     @State private var toast: Toast?
     @State private var addTarget = AddTarget()
+    private let router = IntentRouter.shared
 
     var body: some View {
         TabView(selection: $tab) {
@@ -61,7 +64,22 @@ struct RootView: View {
             #if DEBUG
             DebugLaunch.run(context: context, settings: settings, show: show)
             #endif
+            openRequestedEntry() // the app may have been launched for it
         }
+        .onChange(of: router.wantsNewExpense) { _, wants in
+            if wants { openRequestedEntry() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // widgets are only seen outside the app: bring them up to date on the way out
+            if phase == .background { WidgetCenter.shared.reloadAllTimelines() }
+        }
+    }
+
+    /// "Novi trošak" from Control Center, the widget or a Shortcut.
+    private func openRequestedEntry() {
+        guard router.wantsNewExpense else { return }
+        router.wantsNewExpense = false
+        entry = EntryRequest(defaultDate: YMD.today())
     }
 
     private func openNew() {

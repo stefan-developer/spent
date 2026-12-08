@@ -24,7 +24,7 @@ enum DefaultCategories {
     /// On the very first launch, fills in the default categories. Runs once per install,
     /// like the web's `populate`, so deleting every category later doesn't bring them back.
     static func seedIfNeeded(_ context: ModelContext) {
-        let defaults = UserDefaults.standard
+        let defaults = SharedStore.defaults
         guard !defaults.bool(forKey: seededKey) else { return }
         defer { defaults.set(true, forKey: seededKey) }
         let existing = (try? context.fetchCount(FetchDescriptor<Category>())) ?? 0

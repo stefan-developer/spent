@@ -31,7 +31,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
 - Ekrani: `src/screens/Home.tsx` (Pregled), `History.tsx` (Istorija), `Stats.tsx` (Statistika), `More.tsx` (Još). Komponente: `EntryPage`, `CategoryPage`, `CategoryEditor`, `SalaryEditor`, `TrendColumns`, `TabBar`. Tekstove na srpskom preuzeti odatle.
 - Izgled: crna pozadina, limeta akcenat `#d4fb4e` (tekst na njemu `#161a02`), boje kategorija i ostali tokeni u `src/index.css`.
 
-## Stanje (7. 12. 2026)
+## Stanje (8. 12. 2026)
 
 - Faza 1 je gotova na branchu `ios/faza-1` (pushovano). Proverena u simulatoru iPhone 17: uvoz/izvoz backupa (i kroz Fajlove), novi trošak, izmena, brisanje, čuvanje posle ponovnog pokretanja.
 - Korisnikov telefon: iPhone 17, iOS 27.2.1. Deployment target 26.0, bundle id `io.github.stefan-developer.spent`.
@@ -40,6 +40,14 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
 - Debug launch argumenti za simulator: `-importBackup <putanja>` i `-exportBackup <putanja>` (`Debug/DebugLaunch.swift`).
 - Faza 2 je gotova na branchu `ios/faza-2` (od `ios/faza-1`). Istorija ima Apple-ovu pretragu (`.searchable`, uvek vidljiva) i čipove; mesec deli sa Pregledom. Grafikoni su Swift Charts (`UI/TrendChart.swift`), dodir na stub pokazuje iznos. Stranica kategorije se gura u NavigationStack taba (iz Pregleda i Statistike); „+“ tada dodaje u tu kategoriju preko `AddTarget` (stranica ga zauzme na pojavljivanju, pusti pri odlasku ili promeni taba).
 - Faza 3 je gotova na branchu `ios/faza-3` (od `ios/faza-2`). Još je `List` sa sekcijama Kategorije, Budžet, Podaci; editori su sheetovi sa zajedničkim okvirom `EditorSheet` (× i ✓ u toolbaru, `Screens/More/Editors.swift`). Kategorija: 64 emojija ili svoj, 9 boja, limit; brisanje pita i briše i njene unose. Plata traži samo dan, naziv plate (prethodni/ovaj mesec) se sam predloži; prvo čuvanje uključi prikaz Plata, a prekidač Mesec/Plata (`UI/PeriodToggle.swift`) stoji levo u toolbaru Pregleda kad je plata podešena. CSV izvoz je isti kao na webu (BOM, `;`).
+
+- Faza 4 je gotova na branchu `ios/faza-4` (od `ios/faza-3`, 8. 12. 2026):
+  - Baza (`Spent.store`) i podešavanja su u App Group-u `group.io.github.stefan-developer.spent` (`Model/SharedStore.swift`); stari podaci se sami prebace pri prvom pokretanju (provereno u simulatoru). Bez App Group-a aplikacija radi kao ranije, widget samo nema podatke.
+  - Target `SpentWidgetExtension` (`SpentWidget/`, entitlements i Info.plist u `Config/`); deljeni fajlovi iz `Spent/` ulaze u widget preko exception seta u pbxproj-u.
+  - Widget „Potrošnja“ (mali, srednji, zaključani ekran), „+“ u widgetu i dugme u Kontrolnom centru preko `OpenNewExpenseIntent` (otvara unos kroz `IntentRouter`). Widget je uvek taman (`.environment(\.colorScheme, .dark)`), kao aplikacija.
+  - App Intents u `Spent/Intents/SpentIntents.swift`: Dodaj trošak, Koliko sam potrošio, Novi trošak, kao App Shortcuts (srpske i engleske fraze; Siri ne zna srpski, ali rade u Prečicama i Spotlightu). Id kategorije je kodiran `PersistentIdentifier`; porede se dekodirani id-jevi, ne stringovi (JSON ne garantuje redosled ključeva).
+  - Provereno u simulatoru: sve tri prečice iz Spotlighta (upis se vidi u Pregledu), widget u galeriji. Korisniku widget nije prioritet, pa widget na početnom ekranu i dugme u Kontrolnom centru nisu dalje proveravani.
+  - Na telefonu (besplatan nalog) nije probano da li Xcode prihvata App Groups; ako odbije, ukloniti `CODE_SIGN_ENTITLEMENTS` iz oba targeta.
 
 ## Faze
 
@@ -50,7 +58,7 @@ Nativna iOS verzija Spent-a (web PWA u ovom repou). Nativna aplikacija postaje g
    - Novi trošak i izmena iz istaknutog staklenog „+“: iznos na numeričkoj tastaturi, mreža kategorija, datum (Danas / Juče / izbor, dozvoljeni i budući datumi), predlozi oznaka po kategoriji, beleška; brisanje pri izmeni.
 2. **(gotova)** Istorija (pretraga, filteri, po danima), Statistika (6 perioda, pločice, top kategorije, oznake), stranica kategorije (Nedelja/Mesec/Godina, grafikon, „+“ koji unapred bira kategoriju).
 3. **(gotova)** Još: uređivanje kategorija (emoji, 9 boja, limit), mesečni budžet, period od plate do plate sa prekidačem Mesec/Plata, backup.
-4. Widgeti, App Intents/Siri, Kontrolni centar.
+4. **(gotova)** Widgeti, App Intents/Siri, Kontrolni centar.
 
 ## Provera
 

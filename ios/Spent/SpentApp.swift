@@ -3,7 +3,13 @@ import SwiftUI
 
 @main
 struct SpentApp: App {
-    @State private var settings = SettingsStore()
+    @State private var settings: SettingsStore
+
+    init() {
+        // before the settings are read: an older install's data moves into the shared container
+        SharedStore.moveIntoGroupIfNeeded()
+        _settings = State(initialValue: SettingsStore())
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +20,6 @@ struct SpentApp: App {
                 .preferredColorScheme(.dark)
                 .tint(.lime)
         }
-        .modelContainer(for: [Category.self, Expense.self])
+        .modelContainer(SharedStore.container)
     }
 }
