@@ -3,6 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore: ['ios/**'] # the iOS app isn't part of the site
   workflow_dispatch:
 
 permissions:
