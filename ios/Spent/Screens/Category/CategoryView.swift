@@ -61,7 +61,7 @@ struct CategoryView: View {
                           allTotal: allTotal)
 
                 if span == .month, let budget = category.budget, budget > 0 {
-                    limitCard(total: total, budget: budget)
+                    limitCard(total: list.filter { !$0.outsideBudget }.reduce(0) { $0 + $1.amount }, budget: budget)
                 }
 
                 if list.isEmpty {

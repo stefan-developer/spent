@@ -32,7 +32,7 @@ struct HomeView: View {
                                   detail: summary.elapsed == 0
                                       ? "Dodaj unapred pomoću + dugmeta" : "Dodaj prvi pomoću + dugmeta")
                     }
-                    if !summary.sums.isEmpty {
+                    if !summary.sums.isEmpty || !summary.outsideSums.isEmpty {
                         ByCategoryCard(summary: summary, at: cfg.defaultDate(for: month))
                     }
                     if !summary.budgets.isEmpty {
@@ -82,7 +82,8 @@ struct HomeView: View {
 // MARK: - The top
 
 /// The period at a glance: the total inside the budget ring, and what follows from it below.
-/// Without a budget there's no ring, only the total.
+/// Without a budget there's no ring, only the total. What's outside the budget is a line
+/// on the side, with everything together after it.
 private struct Hero: View {
     let month: Month
     let cfg: PeriodCfg
@@ -93,16 +94,19 @@ private struct Hero: View {
     var body: some View {
         VStack(spacing: 22) {
             if let budget {
-                SpendRing(fraction: Double(summary.total) / Double(budget),
-                          color: Meter.color(summary.total, of: budget)) {
-                    VStack(spacing: 2) {
-                        Text("Potrošeno").font(.footnote.weight(.medium)).foregroundStyle(.ink2)
-                        amount(size: 42)
-                        Text("od \(Fmt.din(budget))").font(.footnote).foregroundStyle(.ink2)
+                VStack(spacing: 14) {
+                    SpendRing(fraction: Double(summary.total) / Double(budget),
+                              color: Meter.color(summary.total, of: budget)) {
+                        VStack(spacing: 2) {
+                            Text("Potrošeno").font(.footnote.weight(.medium)).foregroundStyle(.ink2)
+                            amount(size: 42)
+                            Text("od \(Fmt.din(budget))").font(.footnote).foregroundStyle(.ink2)
+                        }
                     }
+                    .frame(width: 226, height: 226)
+                    .accessibilityElement(children: .combine)
+                    outsideLine
                 }
-                .frame(width: 226, height: 226)
-                .accessibilityElement(children: .combine)
             } else {
                 VStack(spacing: 14) {
                     VStack(spacing: 0) {
@@ -113,6 +117,7 @@ private struct Hero: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    outsideLine
                     Button("Postavi budžet", action: onSetBudget)
                         .font(.footnote.weight(.semibold))
                         .buttonStyle(.glass)
@@ -132,6 +137,16 @@ private struct Hero: View {
         }
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // the ring doesn't grow with the text inside it
+    }
+
+    @ViewBuilder private var outsideLine: some View {
+        if summary.outside > 0 {
+            let all = Text("ukupno \(Fmt.num(summary.total + summary.outside))").fontWeight(.semibold).foregroundStyle(.white)
+            Text("+ \(Fmt.num(summary.outside)) van budžeta · \(all)")
+                .font(.footnote)
+                .foregroundStyle(.ink2)
+                .contentTransition(.numericText(value: Double(summary.total + summary.outside)))
+        }
     }
 
     private func amount(size: CGFloat) -> some View {
@@ -205,6 +220,7 @@ private struct StatView: View {
 // MARK: - Cards
 
 /// One bar for the whole period, then a row per category: the biggest ones, the rest on tap.
+/// What's outside the budget follows under a line, without a share in the bar.
 private struct ByCategoryCard: View {
     let summary: HomeSummary
     /// The day a category's page opens on: in the period on screen.
@@ -217,16 +233,24 @@ private struct ByCategoryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Po kategorijama").font(.headline)
-            SplitBar(parts: parts, total: summary.total)
-            VStack(spacing: 0) {
-                ForEach(showsAll ? summary.sums : Array(summary.sums.prefix(lead))) { s in
-                    NavigationLink(value: CategoryRoute(category: s.category, at: at)) { row(s) }
-                        .buttonStyle(.plain)
+            if !summary.sums.isEmpty {
+                SplitBar(parts: parts, total: summary.total)
+                VStack(spacing: 0) {
+                    ForEach(showsAll ? summary.sums : Array(summary.sums.prefix(lead))) { link($0) }
+                    if summary.sums.count > lead { moreButton }
                 }
-                if summary.sums.count > lead { moreButton }
+            }
+            if !summary.outsideSums.isEmpty {
+                if !summary.sums.isEmpty { Divider().overlay(.white.opacity(0.07)) }
+                VStack(spacing: 0) { ForEach(summary.outsideSums) { link($0, outside: true) } }
             }
         }
         .card(padding: 18)
+    }
+
+    private func link(_ s: HomeSummary.CategorySum, outside: Bool = false) -> some View {
+        NavigationLink(value: CategoryRoute(category: s.category, at: at)) { row(s, outside: outside) }
+            .buttonStyle(.plain)
     }
 
     private var moreButton: some View {
@@ -252,7 +276,7 @@ private struct ByCategoryCard: View {
             + (rest > 0 ? [(.white.opacity(0.28), rest)] : [])
     }
 
-    private func row(_ s: HomeSummary.CategorySum) -> some View {
+    private func row(_ s: HomeSummary.CategorySum, outside: Bool) -> some View {
         let percent = Double(s.total) / Double(max(summary.total, 1)) * 100
         return HStack(spacing: 12) {
             CategoryTile(icon: s.category.icon, color: s.category.color)
@@ -260,7 +284,7 @@ private struct ByCategoryCard: View {
                 .font(.system(size: 16, weight: .medium))
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Text(percent < 1 ? "<1%" : "\(Int(percent.rounded()))%")
+            Text(outside ? "van budžeta" : percent < 1 ? "<1%" : "\(Int(percent.rounded()))%")
                 .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(.ink3)

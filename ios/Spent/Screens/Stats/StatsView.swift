@@ -56,7 +56,8 @@ struct StatsView: View {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 Tile(label: "Prosek mesečno", value: Fmt.din(s.average), sub: s.averageLabel)
-                Tile(label: "Dnevni prosek", value: Fmt.din(s.dailyAverage), sub: cfg.phrase(s.now))
+                Tile(label: "Dnevni prosek", value: Fmt.din(s.dailyAverage),
+                     sub: s.hasOutsideNow ? "i sa onim van budžeta" : cfg.phrase(s.now))
             }
             GridRow {
                 Tile(label: "Najskuplji dan", value: s.maxDay.map { Fmt.din($0.total) } ?? "—",
@@ -179,6 +180,9 @@ struct StatsSummary {
     let average: Double
     let wholePeriods: Int
     let dailyAverage: Double
+    /// Pregled's average is without what's outside the budget; here everything counts, and the tile
+    /// says so.
+    let hasOutsideNow: Bool
     let maxDay: (date: String, total: Int)?
     let topCategories: [CategoryTotal]
     let topTags: [TagTotal]
@@ -209,6 +213,7 @@ struct StatsSummary {
         average = whole.isEmpty ? Double(totals[5]) : Double(whole.reduce(0, +)) / Double(whole.count)
 
         let current = six.filter { cur.contains($0.date) }
+        hasOutsideNow = current.contains(where: \.outsideBudget)
         let currentTotal = current.reduce(0) { $0 + $1.amount }
         dailyAverage = current.isEmpty ? 0 : Double(currentTotal) / Double(max(1, cur.elapsedDays))
 

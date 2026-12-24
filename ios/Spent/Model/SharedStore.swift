@@ -28,7 +28,7 @@ nonisolated enum SharedStore {
         groupURL?.appending(path: "Spent.store") ?? legacyStoreURL
     }
 
-    private static var schema: Schema { Schema([Category.self, Expense.self]) }
+    private static var schema: Schema { Schema([Category.self, Expense.self, Recurring.self]) }
 
     /// The app's container (also for Siri and Shortcuts, which run in the app's process).
     /// The widget uses `widgetContainer()`.

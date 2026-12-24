@@ -2,7 +2,8 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Još (src/screens/More.tsx): categories, the monthly budget and payday, and the data.
+/// Još (src/screens/More.tsx): categories, the monthly budget and payday, what repeats every
+/// month, and the data.
 struct MoreView: View {
     var showToast: (String) -> Void
 
@@ -10,6 +11,7 @@ struct MoreView: View {
     @Environment(SettingsStore.self) private var settings
     @Query(sort: \Category.order) private var categories: [Category]
     @Query private var expenses: [Expense]
+    @Query(sort: \Recurring.next) private var recurring: [Recurring]
 
     @State private var editor: Editor?
     @State private var exportFile: ExportFile?
@@ -22,12 +24,14 @@ struct MoreView: View {
         case category(Category?)
         case budget
         case salary
+        case recurring(Recurring)
 
         var id: String {
             switch self {
             case .category(let c): c.map { "category-\($0.persistentModelID.hashValue)" } ?? "category-new"
             case .budget: "budget"
             case .salary: "salary"
+            case .recurring(let r): "recurring-\(r.persistentModelID.hashValue)"
             }
         }
     }
@@ -37,6 +41,7 @@ struct MoreView: View {
             List {
                 categoriesSection
                 budgetSection
+                if !recurring.isEmpty { recurringSection }
                 dataSection
                 aboutSection
             }
@@ -51,6 +56,8 @@ struct MoreView: View {
             case .category(let c): CategoryEditor(category: c, onDone: showToast)
             case .budget: BudgetEditor(budget: settings.value.monthlyBudget, onDone: showToast)
             case .salary: SalaryEditor(salary: settings.value.salary, onDone: showToast)
+            case .recurring(let r):
+                EntryView(request: EntryRequest(recurring: r, defaultDate: r.next), onDone: showToast)
             }
         }
         .fileExporter(isPresented: $showExporter, document: exportFile, contentType: exportFile?.type ?? .json,
@@ -129,6 +136,37 @@ struct MoreView: View {
                         systemImage: "banknote.fill", tint: ColorSlot.yellow.color, chevron: true)
             }
             .listRowBackground(Color.surface)
+        }
+    }
+
+    private var recurringSection: some View {
+        Section {
+            ForEach(recurring) { r in
+                Button { editor = .recurring(r) } label: {
+                    HStack(spacing: 12) {
+                        CategoryTile(icon: r.category?.icon ?? "📦", color: r.category?.color ?? .gray, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.note ?? r.category?.name ?? "")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Text("\(r.onPayday ? "Uz platu" : "Sledeći") \(Fmt.shortDate(r.next))\(r.outsideBudget ? " · van budžeta" : "")")
+                                .font(.caption)
+                                .foregroundStyle(.ink3)
+                        }
+                        Spacer(minLength: 8)
+                        Text(Fmt.din(r.amount))
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                    }
+                }
+                .listRowBackground(Color.surface)
+            }
+        } header: {
+            Text("Redovni troškovi")
+        } footer: {
+            Text("Ukupno \(Fmt.din(recurring.reduce(0) { $0 + $1.amount })) mesečno. Upisuju se sami kad otvoriš aplikaciju. Novi dodaješ uz trošak, dugmetom „Svakog meseca”.")
         }
     }
 

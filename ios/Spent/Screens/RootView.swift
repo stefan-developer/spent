@@ -12,6 +12,8 @@ enum AppTab: Hashable {
 struct EntryRequest: Identifiable {
     let id = UUID()
     var editing: Expense?
+    /// Changing what repeats every month, from Još, instead of an expense.
+    var recurring: Recurring?
     /// For new entries: today, or a day in the period on screen.
     var defaultDate: String
     /// For new entries from a category's page; else the last one used.
@@ -87,13 +89,17 @@ struct RootView: View {
             #if DEBUG
             DebugLaunch.run(context: context, settings: settings, show: show)
             #endif
+            enterRecurring()
             openRequestedEntry() // the app may have been launched for it
         }
         .onChange(of: router.wantsNewExpense) { _, wants in
             if wants { openRequestedEntry() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { startDay() }
+            if phase == .active {
+                startDay()
+                enterRecurring()
+            }
             // widgets are only seen outside the app: bring them up to date on the way out
             if phase == .background { WidgetCenter.shared.reloadAllTimelines() }
         }
@@ -107,6 +113,16 @@ struct RootView: View {
         today = now
         month = settings.periodCfg.current
         addTarget = AddTarget() // a category's page left open is gone without giving "+" back
+    }
+
+    /// Monthly expenses that came due while the app was closed.
+    private func enterRecurring() {
+        let entered = Recurring.enterDue(context)
+        if entered.count == 1, let e = entered.first {
+            show("Upisano: \(e.note ?? e.category?.name ?? ""), \(Fmt.din(e.amount))")
+        } else if entered.count > 1 {
+            show("Upisani redovni troškovi: \(entered.count)")
+        }
     }
 
     /// "Novi trošak" from Control Center, the widget or a Shortcut.

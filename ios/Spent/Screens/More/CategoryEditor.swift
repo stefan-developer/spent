@@ -82,7 +82,8 @@ struct CategoryEditor: View {
             Button("Obriši", role: .destructive, action: remove)
         } message: {
             let n = category?.expenses.count ?? 0
-            Text(n > 0 ? "Obrisaće se i \(n) \(n == 1 ? "unos" : "unosa") u ovoj kategoriji." : "Kategorija će biti uklonjena.")
+            Text((n > 0 ? "Obrisaće se i \(n) \(n == 1 ? "unos" : "unosa") u ovoj kategoriji." : "Kategorija će biti uklonjena.")
+                + (category?.recurring.isEmpty == false ? " Redovni troškovi iz nje se više neće upisivati." : ""))
         }
         .sensoryFeedback(.selection, trigger: icon)
         .sensoryFeedback(.selection, trigger: color)

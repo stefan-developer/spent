@@ -91,7 +91,7 @@ struct BudgetEditor: View {
 
     var body: some View {
         EditorSheet(title: "Mesečni budžet", onSave: save) {
-            Text("Ukupan limit za mesec — napredak se prikazuje na Pregledu.")
+            Text("Ukupan limit za mesec, bez troškova koje označiš kao „Van budžeta”. Napredak se prikazuje na Pregledu.")
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
                 .padding(.horizontal, 4)

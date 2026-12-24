@@ -123,7 +123,7 @@ struct AddExpenseIntent: AppIntent {
     }
 }
 
-/// "Koliko sam potrošio": the running period's total, and what's left of the budget.
+/// "Koliko sam potrošio": what Pregled says for the running period, and what's left of the budget.
 struct SpentThisPeriodIntent: AppIntent {
     static let title: LocalizedStringResource = "Koliko sam potrošio"
     static let description = IntentDescription("Kaže koliko je potrošeno u ovom mesecu ili od plate, i koliko je ostalo od budžeta.")
@@ -131,15 +131,18 @@ struct SpentThisPeriodIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Int> {
         let context = SharedStore.container.mainContext
+        Recurring.enterDue(context)
         let settings = Settings.load()
         let cfg = settings.periodCfg
         let range = cfg.range(cfg.current)
         let start = range.start, end = range.end
         let list = (try? context.fetch(FetchDescriptor<Expense>(
             predicate: #Predicate { $0.date >= start && $0.date <= end }))) ?? []
-        let total = list.reduce(0) { $0 + $1.amount }
+        let total = list.filter { !$0.outsideBudget }.reduce(0) { $0 + $1.amount }
+        let all = list.reduce(0) { $0 + $1.amount }
 
-        var text = "Potrošeno \(cfg.phrase(cfg.current)): \(Fmt.din(total))."
+        var text = "Potrošeno \(cfg.phrase(cfg.current)): \(Fmt.din(total))"
+            + (all > total ? ", i još \(Fmt.din(all - total)) van budžeta. Ukupno \(Fmt.din(all))." : ".")
         if let budget = settings.monthlyBudget, budget > 0 {
             text += total > budget
                 ? " Preko budžeta za \(Fmt.din(total - budget))."

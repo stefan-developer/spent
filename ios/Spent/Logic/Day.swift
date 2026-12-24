@@ -65,6 +65,14 @@ nonisolated enum YMD {
         return calendar.range(of: .day, in: .month, for: first)!.count
     }
 
+    /// The first such day of the month after `ymd`; the last day in months that are shorter.
+    static func monthly(_ day: Int, after ymd: String) -> String {
+        let p = parts(ymd)
+        let month = Month(year: p.year, month: p.month - 1)
+        func inMonth(_ m: Month) -> String { make(m.year, m.month + 1, min(day, daysIn(m))) }
+        return inMonth(month) > ymd ? inMonth(month) : inMonth(month.adding(1))
+    }
+
     static func isValid(_ s: String) -> Bool {
         s.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil
     }

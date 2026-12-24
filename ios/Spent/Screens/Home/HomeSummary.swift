@@ -18,12 +18,17 @@ struct HomeSummary {
     }
 
     let range: DayRange
+    /// Every entry of the period, the ones outside the budget too.
     let count: Int
+    /// Everyday spending, what the budget is for: without what's outside it (`Expense.outsideBudget`).
+    /// The change, the average, the limits and `sums` leave that out as well.
     let total: Int
+    let outside: Int
     /// Against the period before; nil when there's nothing to compare.
     let change: Comparison?
     /// Largest first, only categories with spending.
     let sums: [CategorySum]
+    let outsideSums: [CategorySum]
     let budgets: [CategoryBudget]
     let recent: [Expense]
     /// 0 for a period still ahead: no average or comparison for entries made in advance.
@@ -36,17 +41,20 @@ struct HomeSummary {
         self.range = range
         let list = expenses.filter { range.contains($0.date) }
         count = list.count
-        total = list.reduce(0) { $0 + $1.amount }
-        change = Comparison(expenses, in: range, after: cfg.range(month.adding(-1)))
+        let everyday = list.filter { !$0.outsideBudget }
+        total = everyday.reduce(0) { $0 + $1.amount }
+        outside = list.reduce(0) { $0 + $1.amount } - total
+        change = Comparison(expenses.filter { !$0.outsideBudget }, in: range, after: cfg.range(month.adding(-1)))
 
-        var byCategory: [ObjectIdentifier: Int] = [:]
-        for e in list {
-            guard let c = e.category else { continue }
-            byCategory[ObjectIdentifier(c), default: 0] += e.amount
+        let byCategory = Self.byCategory(everyday)
+        let outsideByCategory = Self.byCategory(list.filter(\.outsideBudget))
+        func largestFirst(_ totals: [ObjectIdentifier: Int]) -> [CategorySum] {
+            categories
+                .compactMap { c in totals[ObjectIdentifier(c)].map { CategorySum(category: c, total: $0) } }
+                .sorted { $0.total > $1.total }
         }
-        sums = categories
-            .compactMap { c in byCategory[ObjectIdentifier(c)].map { CategorySum(category: c, total: $0) } }
-            .sorted { $0.total > $1.total }
+        sums = largestFirst(byCategory)
+        outsideSums = largestFirst(outsideByCategory)
         budgets = list.isEmpty ? [] : categories
             .filter { ($0.budget ?? 0) > 0 }
             .sorted { $0.order < $1.order }
@@ -56,6 +64,15 @@ struct HomeSummary {
         elapsed = range.elapsedDays
         average = count > 0 && elapsed > 0 ? Double(total) / Double(elapsed) : 0
         daysToPayday = cfg.salary ? range.daysLeft : nil
+    }
+
+    private static func byCategory(_ expenses: [Expense]) -> [ObjectIdentifier: Int] {
+        var totals: [ObjectIdentifier: Int] = [:]
+        for e in expenses {
+            guard let c = e.category else { continue }
+            totals[ObjectIdentifier(c), default: 0] += e.amount
+        }
+        return totals
     }
 }
 

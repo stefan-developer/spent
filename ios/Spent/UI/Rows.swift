@@ -89,11 +89,15 @@ struct ExpenseRow: View {
                 Text(title)
                     .font(.system(size: 15, weight: .medium))
                     .lineLimit(1)
-                if subtitle != nil || expense.tag != nil {
+                if subtitle != nil || expense.tag != nil || expense.outsideBudget || expense.recurring != nil {
                     HStack(spacing: 6) {
+                        // the same signs as on the entry screen's buttons
+                        if expense.recurring != nil { mark("repeat", "Svakog meseca") }
+                        if expense.outsideBudget { mark("circle.dashed", "Van budžeta") }
                         if let tag = expense.tag {
                             Text("#\(tag)")
                                 .font(.system(size: 11, weight: .medium))
+                                .lineLimit(1)
                                 .foregroundStyle(.ink2)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1)
@@ -107,12 +111,20 @@ struct ExpenseRow: View {
                     .foregroundStyle(.ink3)
                 }
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(Fmt.din(expense.amount))
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
         }
         .padding(.vertical, 10)
         .contentShape(.rect)
+    }
+
+    private func mark(_ systemImage: String, _ label: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 10, weight: .semibold))
+            .accessibilityLabel(label)
     }
 }
