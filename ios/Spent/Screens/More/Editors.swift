@@ -124,8 +124,8 @@ struct BudgetEditor: View {
 
 // MARK: - Salary to salary
 
-/// Payday setup (src/components/SalaryEditor.tsx): just the day; which month's salary that
-/// is gets pre-picked from it, and can be flipped if the employer names it otherwise.
+/// Payday setup (src/components/SalaryEditor.tsx): just the day. The rest is picked in advance
+/// and can be changed: a weekend payday comes on Friday, and which month's salary it is.
 struct SalaryEditor: View {
     var onDone: (String) -> Void
 
@@ -134,12 +134,19 @@ struct SalaryEditor: View {
     @State private var day: Int?
     @State private var forPrev: Bool
     @State private var nameTouched: Bool
+    @State private var beforeWeekend: Bool
 
     init(salary: Salary?, onDone: @escaping (String) -> Void) {
         self.onDone = onDone
         _day = State(initialValue: salary?.day)
         _forPrev = State(initialValue: salary?.forPrevMonth ?? true)
         _nameTouched = State(initialValue: salary != nil)
+        _beforeWeekend = State(initialValue: salary?.beforeWeekend ?? true)
+    }
+
+    /// What Save would store.
+    private var draft: Salary? {
+        day.map { Salary(day: $0, forPrevMonth: forPrev, beforeWeekend: beforeWeekend) }
     }
 
     var body: some View {
@@ -173,12 +180,22 @@ struct SalaryEditor: View {
                         .font(.caption)
                         .foregroundStyle(.ink3)
                 }
+                if let draft {
+                    Divider().overlay(.white.opacity(0.07)).padding(.vertical, 2)
+                    Toggle(isOn: $beforeWeekend) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Ako padne vikendom, stiže u petak").font(.subheadline)
+                            Text(nextPayday(draft)).font(.caption).foregroundStyle(.ink3)
+                        }
+                    }
+                    .tint(.brand)
+                }
             }
             .card(padding: 16)
             .sensoryFeedback(.selection, trigger: day)
 
-            if let day {
-                preview(day: day)
+            if let draft {
+                preview(draft)
             }
 
             if settings.value.salary != nil {
@@ -197,14 +214,25 @@ struct SalaryEditor: View {
         }
     }
 
+    /// "Sledeća: petak, 25. dec, jer je 27. nedelja"
+    private func nextPayday(_ salary: Salary) -> String {
+        var cfg = salary.cfg
+        let next = cfg.current.adding(1)
+        let day = cfg.range(next).start
+        cfg.beforeWeekend = false
+        let usual = cfg.range(next).start
+        return "Sledeća: \(Fmt.weekday(day)), \(Fmt.shortDate(day))"
+            + (day == usual ? "" : ", jer je \(YMD.parts(usual).day). \(Fmt.weekday(usual))")
+    }
+
     /// The period running now under this payday, and which month's salary it is.
-    private func preview(day: Int) -> some View {
-        let cfg = PeriodCfg(salary: true, day: day, lag: forPrev ? 1 : 0)
+    private func preview(_ salary: Salary) -> some View {
+        let cfg = salary.cfg
         let current = cfg.current
         // the naming question uses this month: "Plata koja stigne 10. decembra je"
         let today = YMD.parts(YMD.today())
         let thisMonth = Month(year: today.year, month: today.month - 1)
-        let payday = min(day, YMD.daysIn(thisMonth))
+        let payday = YMD.parts(cfg.range(thisMonth.adding(-cfg.lag)).start)
         return VStack(alignment: .leading, spacing: 0) {
             Text("Sada traje").font(.caption.weight(.medium)).foregroundStyle(.ink3)
             Text(PeriodCfg.salaryName(current))
@@ -216,7 +244,7 @@ struct SalaryEditor: View {
                 .foregroundStyle(.ink2)
                 .padding(.top, 2)
             Divider().overlay(.white.opacity(0.07)).padding(.vertical, 14)
-            Text("Plata koja stigne \(payday). \(Fmt.monthsGen[thisMonth.month]) je:")
+            Text("Plata koja stigne \(payday.day). \(Fmt.monthsGen[payday.month - 1]) je:")
                 .font(.caption)
                 .foregroundStyle(.ink3)
             Picker("Naziv plate", selection: Binding(get: { forPrev }, set: { forPrev = $0; nameTouched = true })) {
@@ -239,10 +267,10 @@ struct SalaryEditor: View {
     }
 
     private func save() {
-        guard let day else { return }
+        guard let draft else { return }
         let first = settings.value.salary == nil
         settings.update {
-            $0.salary = Salary(day: day, forPrevMonth: forPrev)
+            $0.salary = draft
             if first { $0.view = .salary }
         }
         onDone(first ? "Plata podešena" : "Sačuvano")

@@ -8,11 +8,29 @@ nonisolated struct Salary: Codable, Equatable {
     var day: Int
     /// The salary arriving in November is the October one.
     var forPrevMonth: Bool
+    /// A payday on a Saturday or Sunday arrives the Friday before.
+    var beforeWeekend = true
 
-    /// Mirrors the web's `parseSalary`: only a whole day between 1 and 31 counts.
-    static func parse(day: Double?, forPrevMonth: Bool?) -> Salary? {
+    /// How it cuts time into periods.
+    var cfg: PeriodCfg {
+        PeriodCfg(salary: true, day: day, lag: forPrevMonth ? 1 : 0, beforeWeekend: beforeWeekend)
+    }
+
+    /// Mirrors the web's `parseSalary`: only a whole day between 1 and 31 counts. The web has
+    /// no weekend rule, so its backups get the default.
+    static func parse(day: Double?, forPrevMonth: Bool?, beforeWeekend: Bool?) -> Salary? {
         guard let day, day == day.rounded(), (1...31).contains(day) else { return nil }
-        return Salary(day: Int(day), forPrevMonth: forPrevMonth == true)
+        return Salary(day: Int(day), forPrevMonth: forPrevMonth == true, beforeWeekend: beforeWeekend ?? true)
+    }
+}
+
+nonisolated extension Salary {
+    /// Settings saved before the weekend rule existed don't have it: they get the default too.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(day: try c.decode(Int.self, forKey: .day),
+                  forPrevMonth: try c.decode(Bool.self, forKey: .forPrevMonth),
+                  beforeWeekend: try c.decodeIfPresent(Bool.self, forKey: .beforeWeekend) ?? true)
     }
 }
 
@@ -36,9 +54,7 @@ nonisolated struct Settings: Codable, Equatable {
 
     /// How time is cut into periods right now.
     var periodCfg: PeriodCfg {
-        if let salary, view == .salary {
-            return PeriodCfg(salary: true, day: salary.day, lag: salary.forPrevMonth ? 1 : 0)
-        }
+        if let salary, view == .salary { return salary.cfg }
         return .calendar
     }
 }

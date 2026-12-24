@@ -57,14 +57,26 @@ nonisolated enum Fmt {
         if ymd == today { return "Danas" }
         if ymd == YMD.addDays(today, -1) { return "Juče" }
         if ymd == YMD.addDays(today, 1) { return "Sutra" }
+        return "\(weekday(ymd)), \(shortDate(ymd))"
+    }
+
+    /// "petak"
+    static func weekday(_ ymd: String) -> String { weekdays[YMD.weekday(ymd)] }
+
+    /// "29. avg"
+    static func shortDate(_ ymd: String) -> String {
         let p = YMD.parts(ymd)
-        let weekday = YMD.calendar.component(.weekday, from: YMD.date(ymd))
-        return "\(weekdays[weekday]), \(p.day). \(monthsShort[p.month - 1])"
+        return "\(p.day). \(monthsShort[p.month - 1])"
     }
 
     /// "29. avg 2026."
     static func fullDate(_ ymd: String) -> String {
         let p = YMD.parts(ymd)
         return "\(p.day). \(monthsShort[p.month - 1]) \(p.year)."
+    }
+
+    /// "1 dan", "8 dana", "21 dan"
+    static func days(_ n: Int) -> String {
+        "\(n) \(n % 10 == 1 && n % 100 != 11 ? "dan" : "dana")"
     }
 }

@@ -151,7 +151,7 @@ private struct Footer: View {
                     .privacySensitive()
             }
         } else if let days = s.daysToPayday {
-            Label(days == 1 ? "plata sutra" : "plata za \(days) dana", systemImage: "banknote")
+            Label(days == 1 ? "plata sutra" : "plata za \(Fmt.days(days))", systemImage: "banknote")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(.ink2)
         } else if let diff = s.difference {
@@ -269,7 +269,7 @@ private struct RectangularView: View {
                 }
                 .gaugeStyle(.accessoryLinearCapacity)
             } else if let days = s.daysToPayday {
-                Text(days == 1 ? "plata sutra" : "plata za \(days) dana").font(.caption)
+                Text(days == 1 ? "plata sutra" : "plata za \(Fmt.days(days))").font(.caption)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

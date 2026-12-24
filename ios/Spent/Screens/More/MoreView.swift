@@ -123,7 +123,9 @@ struct MoreView: View {
             .listRowBackground(Color.surface)
             Button { editor = .salary } label: {
                 MoreRow(title: "Od plate do plate",
-                        subtitle: settings.value.salary.map { "Plata stiže \($0.day). u mesecu" } ?? "Nije podešeno",
+                        subtitle: settings.value.salary.map {
+                            "\($0.day). u mesecu · sledeća \(Fmt.shortDate($0.cfg.range($0.cfg.current.adding(1)).start))"
+                        } ?? "Nije podešeno",
                         systemImage: "banknote.fill", tint: ColorSlot.yellow.color, chevron: true)
             }
             .listRowBackground(Color.surface)

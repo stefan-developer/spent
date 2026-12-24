@@ -158,7 +158,8 @@ enum Backup {
 
         settings.update { s in
             if let budget = raw.monthlyBudget, budget > 0 { s.monthlyBudget = Int(budget.rounded()) }
-            if let salary = Salary.parse(day: raw.salary?.day, forPrevMonth: raw.salary?.forPrevMonth) {
+            if let salary = Salary.parse(day: raw.salary?.day, forPrevMonth: raw.salary?.forPrevMonth,
+                                         beforeWeekend: raw.salary?.beforeWeekend) {
                 s.salary = salary
             }
         }
@@ -190,13 +191,15 @@ enum Backup {
     nonisolated private struct RawSalary: Decodable {
         let day: Double?
         let forPrevMonth: Bool?
+        let beforeWeekend: Bool?
 
-        enum CodingKeys: CodingKey { case day, forPrevMonth }
+        enum CodingKeys: CodingKey { case day, forPrevMonth, beforeWeekend }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             day = try? c.decode(Double.self, forKey: .day)
             forPrevMonth = try? c.decode(Bool.self, forKey: .forPrevMonth)
+            beforeWeekend = try? c.decode(Bool.self, forKey: .beforeWeekend)
         }
     }
 

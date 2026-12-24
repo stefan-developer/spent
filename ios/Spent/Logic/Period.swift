@@ -1,15 +1,17 @@
 import Foundation
 
-/// How time is cut into periods (src/lib/period.ts): calendar months (the 1st to the last
-/// day) or salary to salary (payday to the day before the next one). A period is identified
-/// by the Month it's named after — the month itself, or the month the salary is for — so
-/// expenses (plain dates) never change, only the window.
+/// How time is cut into periods (src/lib/period.ts, plus the weekend rule): calendar months
+/// (the 1st to the last day) or salary to salary (payday to the day before the next one). A
+/// period is identified by the Month it's named after — the month itself, or the month the
+/// salary is for — so expenses (plain dates) never change, only the window.
 nonisolated struct PeriodCfg: Equatable {
     var salary: Bool
     /// First day of every period: 1, or the payday (clamped in short months).
     var day: Int
     /// The salary for month M arrives in month M + lag (0 or 1).
     var lag: Int
+    /// A payday on a Saturday or Sunday arrives the Friday before.
+    var beforeWeekend = false
 
     static let calendar = PeriodCfg(salary: false, day: 1, lag: 0)
 }
@@ -26,9 +28,16 @@ nonisolated struct DayRange: Equatable {
 // MARK: - Periods
 
 nonisolated extension PeriodCfg {
+    /// With `beforeWeekend` this can fall in the month before: the 1st on a Sunday → Friday the 30th.
     private func startDay(_ p: Month) -> String {
         let m = p.adding(lag)
-        return YMD.make(m.year, m.month + 1, min(day, YMD.daysIn(m)))
+        let start = YMD.make(m.year, m.month + 1, min(day, YMD.daysIn(m)))
+        guard beforeWeekend else { return start }
+        switch YMD.weekday(start) {
+        case 7: return YMD.addDays(start, -1)
+        case 1: return YMD.addDays(start, -2)
+        default: return start
+        }
     }
 
     func range(_ p: Month) -> DayRange {
@@ -41,7 +50,9 @@ nonisolated extension PeriodCfg {
     func period(of ymd: String) -> Month {
         let parts = YMD.parts(ymd)
         let p = Month(year: parts.year, month: parts.month - 1).adding(-lag)
-        return ymd < range(p).start ? p.adding(-1) : p
+        if ymd < startDay(p) { return p.adding(-1) }
+        // the next one may have started already, at the very end of this month
+        return ymd >= startDay(p.adding(1)) ? p.adding(1) : p
     }
 
     var current: Month { period(of: YMD.today()) }
@@ -174,9 +185,7 @@ nonisolated extension PeriodCfg {
             let start = "\(year)-01-01", end = "\(year)-12-31"
             return DayRange(start: start, end: end, days: YMD.daysBetween(start, end) + 1)
         case .week:
-            // Calendar weekday: 1 = Sunday … 7 = Saturday; days back to Monday
-            let weekday = YMD.calendar.component(.weekday, from: YMD.date(ymd))
-            let start = YMD.addDays(ymd, -((weekday + 5) % 7))
+            let start = YMD.addDays(ymd, -((YMD.weekday(ymd) + 5) % 7)) // days back to Monday
             return DayRange(start: start, end: YMD.addDays(start, 6), days: 7)
         }
     }

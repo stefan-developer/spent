@@ -74,9 +74,8 @@ struct HomeView: View {
     /// for a period that isn't under way.
     private static func subtitle(_ cfg: PeriodCfg, _ range: DayRange) -> String {
         guard let n = range.daysLeft else { return range.label }
-        let days = "\(n) \(n % 10 == 1 && n % 100 != 11 ? "dan" : "dana")"
-        if cfg.salary { return "\(range.label) · plata \(n == 1 ? "stiže sutra" : "za \(days)")" }
-        return n == 1 ? "poslednji dan" : "još \(days)"
+        if cfg.salary { return "\(range.label) · plata \(n == 1 ? "stiže sutra" : "za \(Fmt.days(n))")" }
+        return n == 1 ? "poslednji dan" : "još \(Fmt.days(n))"
     }
 }
 

@@ -54,6 +54,11 @@ nonisolated enum YMD {
         calendar.dateComponents([.day], from: date(a), to: date(b)).day ?? 0
     }
 
+    /// 1 = Sunday … 7 = Saturday
+    static func weekday(_ ymd: String) -> Int {
+        calendar.component(.weekday, from: date(ymd))
+    }
+
     /// Number of days in a month (month 0–11).
     static func daysIn(_ m: Month) -> Int {
         let first = calendar.date(from: DateComponents(year: m.year, month: m.month + 1, day: 1))!
