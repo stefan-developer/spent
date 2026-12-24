@@ -25,6 +25,8 @@ struct RootView: View {
 
     @State private var tab: AppTab = .home
     @State private var month = PeriodCfg.calendar.current
+    /// The day the tabs were built for (see `startDay`).
+    @State private var today = YMD.today()
     @State private var entry: EntryRequest?
     @State private var toast: Toast?
     @State private var addTarget = AddTarget()
@@ -60,6 +62,7 @@ struct RootView: View {
                 }
             }
         }
+        .id(today)
         .environment(addTarget)
         .overlay(alignment: .bottomTrailing) {
             // before iOS 27 a tab bar has no prominent tab, so "+" floats above it
@@ -90,9 +93,20 @@ struct RootView: View {
             if wants { openRequestedEntry() }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .active { startDay() }
             // widgets are only seen outside the app: bring them up to date on the way out
             if phase == .background { WidgetCenter.shared.reloadAllTimelines() }
         }
+    }
+
+    /// Back in the app on another day, maybe in a new period (payday, the 1st): the tabs start
+    /// over, as after a launch. On the same day everything stays where it was.
+    private func startDay() {
+        let now = YMD.today()
+        guard now != today else { return }
+        today = now
+        month = settings.periodCfg.current
+        addTarget = AddTarget() // a category's page left open is gone without giving "+" back
     }
 
     /// "Novi trošak" from Control Center, the widget or a Shortcut.
