@@ -101,6 +101,12 @@ nonisolated extension DayRange {
         return DayRange(start: previous.start, end: end, days: YMD.daysBetween(previous.start, end) + 1)
     }
 
+    /// Over, and with entries from its first week on: only such a period shows what a whole one
+    /// costs. The running one doesn't yet, nor does the one the first entry ever came late in.
+    func isWhole(since firstEntry: String) -> Bool {
+        end < YMD.today() && firstEntry <= YMD.addDays(start, 6)
+    }
+
     /// Today if it falls in the range, else the nearer end.
     var clampedToday: String {
         let today = YMD.today()

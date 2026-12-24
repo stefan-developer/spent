@@ -130,8 +130,7 @@ struct CategoryView: View {
         // "ove nedelje" doesn't say which days; an older week's phrase already is its dates
         let caption = span == .week && phrase != range.label ? "\(phrase) · \(range.label)" : phrase
         let share = allTotal > 0 ? Double(total) / Double(allTotal) * 100 : 0
-        let months = span == .year ? trackedMonths(range) : 0
-        let perMonth = months >= 2 && total > 0 ? Double(total) / Double(months) : 0
+        let perMonth = span == .year ? monthlyAverage(list, year: YMD.parts(range.start).year) : 0
 
         return VStack(alignment: .leading, spacing: 0) {
             Text("Potrošeno \(caption)")
@@ -232,16 +231,15 @@ struct CategoryView: View {
         }
     }
 
-    /// Months of the range's year with tracking: from the very first entry (or January) to
-    /// now (or December).
-    private func trackedMonths(_ range: DayRange) -> Int {
-        guard let first = expenses.map(\.date).min() else { return 0 }
-        let year = YMD.parts(range.start).year
-        let now = YMD.parts(YMD.today())
-        let firstParts = YMD.parts(first)
-        let from = firstParts.year < year ? 0 : firstParts.year == year ? firstParts.month - 1 : 12
-        let to = year < now.year ? 11 : year == now.year ? now.month - 1 : -1
-        return max(0, to - from + 1)
+    /// What the category takes a month, over the year's whole months (see `DayRange.isWhole`),
+    /// the ones without it included. 0 until there are two.
+    private func monthlyAverage(_ list: [Expense], year: Int) -> Double {
+        guard let firstEntry = expenses.map(\.date).min() else { return 0 }
+        let months = (0..<12).map { PeriodCfg.calendar.range(Month(year: year, month: $0)) }
+            .filter { $0.isWhole(since: firstEntry) }
+        guard months.count >= 2 else { return 0 }
+        let total = list.filter { e in months.contains { $0.contains(e.date) } }.reduce(0) { $0 + $1.amount }
+        return Double(total) / Double(months.count)
     }
 
     /// A year's entries month by month (the list is newest first).

@@ -55,8 +55,7 @@ struct StatsView: View {
     private func tiles(_ s: StatsSummary, cfg: PeriodCfg) -> some View {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
-                Tile(label: "Prosek mesečno", value: Fmt.din(s.sixAverage),
-                     sub: cfg.salary ? "poslednjih 6 plata" : "poslednjih 6 meseci")
+                Tile(label: "Prosek mesečno", value: Fmt.din(s.average), sub: s.averageLabel)
                 Tile(label: "Dnevni prosek", value: Fmt.din(s.dailyAverage), sub: cfg.phrase(s.now))
             }
             GridRow {
@@ -175,7 +174,10 @@ struct StatsSummary {
     let six: [Expense]
     let year: Int
     let yearTotal: Int
-    let sixAverage: Double
+    /// A period's spending, over the `wholePeriods` among the six (see `DayRange.isWhole`; ones
+    /// without entries don't count). Until there is a whole one, the running period so far.
+    let average: Double
+    let wholePeriods: Int
     let dailyAverage: Double
     let maxDay: (date: String, total: Int)?
     let topCategories: [CategoryTotal]
@@ -197,7 +199,14 @@ struct StatsSummary {
         let year = YMD.parts(YMD.today()).year
         self.year = year
         yearTotal = expenses.filter { $0.date.hasPrefix("\(year)-") }.reduce(0) { $0 + $1.amount }
-        sixAverage = Double(six.reduce(0) { $0 + $1.amount }) / 6
+
+        let firstEntry = expenses.map(\.date).min() ?? ""
+        let totals = periods.map { p in six.filter { p.range.contains($0.date) }.reduce(0) { $0 + $1.amount } }
+        let whole = zip(periods, totals)
+            .filter { period, total in period.range.isWhole(since: firstEntry) && total > 0 }
+            .map { $0.1 }
+        wholePeriods = whole.count
+        average = whole.isEmpty ? Double(totals[5]) : Double(whole.reduce(0, +)) / Double(whole.count)
 
         let current = six.filter { cur.contains($0.date) }
         let currentTotal = current.reduce(0) { $0 + $1.amount }
@@ -239,6 +248,16 @@ struct StatsSummary {
 
     var isEmpty: Bool { six.isEmpty && yearTotal == 0 }
     var spanLabel: String { cfg.salary ? "6 plata" : "6 mes." }
+
+    /// What `average` is made of: "poslednjih 5 celih plata".
+    var averageLabel: String {
+        switch wholePeriods {
+        case 0: cfg.salary ? "za sada samo ova plata" : "za sada samo ovaj mesec"
+        case 1: cfg.salary ? "poslednja cela plata" : "poslednji ceo mesec"
+        case 2...4: cfg.salary ? "poslednje \(wholePeriods) cele plate" : "poslednja \(wholePeriods) cela meseca"
+        default: "poslednjih \(wholePeriods) celih \(cfg.salary ? "plata" : "meseci")"
+        }
+    }
 
     /// Six columns, one per period, of the expenses `keep` lets through.
     func points(_ keep: (Expense) -> Bool) -> [TrendPoint] {
