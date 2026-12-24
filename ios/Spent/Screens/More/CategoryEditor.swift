@@ -46,12 +46,10 @@ struct CategoryEditor: View {
 
     var body: some View {
         EditorSheet(title: category == nil ? "Nova kategorija" : "Izmena kategorije",
-                    canSave: !trimmedName.isEmpty, onSave: save) {
+                    canSave: !trimmedName.isEmpty, glow: color.color, onSave: save) {
             // name, with a live preview of the icon and color
             HStack(spacing: 12) {
-                CategoryIcon(icon: icon, color: color.color, size: 28)
-                    .frame(width: 48, height: 48)
-                    .background(color.color.opacity(0.18), in: .rect(cornerRadius: 16))
+                CategoryTile(icon: icon, color: color, size: 48)
                 TextField("Naziv kategorije", text: $name)
                     .font(.subheadline.weight(.medium))
                     .submitLabel(.done)

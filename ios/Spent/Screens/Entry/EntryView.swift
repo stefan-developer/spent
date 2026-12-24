@@ -1,9 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// New expense or editing one (src/components/EntryPage.tsx): amount on the number pad,
-/// category grid, date (today, yesterday or any day, ahead included), per-category tag
-/// suggestions, note; deleting when editing.
+/// New expense or editing one (src/components/EntryPage.tsx): amount on the number pad, date
+/// (today, yesterday or any day, ahead included), category grid, per-category tag suggestions,
+/// note; deleting when editing. Saving waits above the keyboard, always in reach.
 struct EntryView: View {
     let request: EntryRequest
     var onDone: (String) -> Void
@@ -48,12 +48,11 @@ struct EntryView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    amountCard
+                    amountHero
+                    dateChips
                     categoryCard
-                    dateCard
                     tagCard
                     noteCard
-                    saveButton
                     if isEditing {
                         Button("Obriši trošak", role: .destructive) { askDelete = true }
                             .font(.subheadline.weight(.semibold))
@@ -64,23 +63,23 @@ struct EntryView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .background(.black)
+            .scrollDismissesKeyboard(.immediately) // the number pad has no key of its own for that
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .safeAreaBar(edge: .bottom) {
+                saveButton
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
+            .background {
+                // the light takes the chosen category's color
+                Backdrop(color: selectedCategory?.color.color ?? .brand)
+                    .animation(.smooth, value: selectedCategory?.color)
+            }
             .navigationTitle(isEditing ? "Izmena troška" : "Novi trošak")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm, action: save).disabled(!isValid)
-                }
-                // the number pad has no return key; text fields close with their own
-                if focus == .amount {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("Gotovo") { focus = nil }
-                    }
                 }
             }
             .confirmationDialog("Obrisati trošak?", isPresented: $askDelete, titleVisibility: .visible) {
@@ -101,95 +100,102 @@ struct EntryView: View {
 
     // MARK: Sections
 
-    private var amountCard: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Iznos")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.ink2)
-            Spacer()
-            TextField("0", text: $digits)
-                .keyboardType(.numberPad)
-                .focused($focus, equals: .amount)
-                .multilineTextAlignment(.trailing)
-                .font(.system(size: 34, weight: .bold))
-                .monospacedDigit()
-                .accessibilityLabel("Iznos u dinarima")
-                .onChange(of: digits) { _, new in
-                    let clean = String(new.filter { $0.isASCII && $0.isNumber }.prefix(9))
-                    if clean != new { digits = clean }
+    /// The amount, big on the screen's own light. The field behind it only takes the digits; the
+    /// text shows them with thousands dots as you type.
+    private var amountHero: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(Fmt.num(amount))
+                .font(.system(size: 58, weight: .bold, design: .rounded))
+                .foregroundStyle(amount > 0 ? .white : .ink3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.numericText(value: Double(amount)))
+                .animation(.snappy(duration: 0.2), value: amount)
+                .accessibilityHidden(true)
+                .background {
+                    TextField("", text: $digits)
+                        .keyboardType(.numberPad)
+                        .focused($focus, equals: .amount)
+                        .foregroundStyle(.clear)
+                        .tint(.clear)
+                        .allowsHitTesting(false) // a tap on it could put its unseen cursor mid-number
+                        .accessibilityLabel("Iznos u dinarima")
+                        .onChange(of: digits) { _, new in
+                            let clean = String(new.filter { $0.isASCII && $0.isNumber }.prefix(9))
+                            if clean != new { digits = clean }
+                        }
                 }
             Text("din")
-                .font(.body.weight(.medium))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(.ink2)
+                .accessibilityHidden(true)
         }
-        .card(padding: 20)
+        .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .onTapGesture { focus = .amount }
     }
 
-    private var categoryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("Kategorija")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                ForEach(categories) { c in
-                    let selected = c === selectedCategory
-                    Button { category = c } label: {
-                        VStack(spacing: 4) {
-                            CategoryIcon(icon: c.icon, color: c.color.color, size: 26)
-                                .frame(height: 30)
-                            Text(c.name)
-                                .font(.system(size: 10, weight: .medium))
-                                .lineLimit(1)
-                                .foregroundStyle(selected ? .white : .ink2)
-                        }
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity)
-                        .background(selected ? c.color.color.opacity(0.18) : .white.opacity(0.05),
-                                    in: .rect(cornerRadius: 16))
-                        .overlay {
-                            if selected {
-                                RoundedRectangle(cornerRadius: 16).strokeBorder(c.color.color, lineWidth: 1.5)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-        }
-        .card(padding: 16)
-    }
-
-    private var dateCard: some View {
+    private var dateChips: some View {
         let today = YMD.today()
         let yesterday = YMD.addDays(today, -1)
         let custom = date != today && date != yesterday
-        return VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("Datum")
+        return VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Chip(title: "Danas", selected: date == today) {
+                Chip(title: "Danas", selected: date == today, compact: true) {
                     date = today
                     showCalendar = false
                 }
-                Chip(title: "Juče", selected: date == yesterday) {
+                Chip(title: "Juče", selected: date == yesterday, compact: true) {
                     date = yesterday
                     showCalendar = false
                 }
                 Chip(title: custom ? Fmt.fullDate(date) : "Datum", systemImage: "calendar",
-                     selected: custom) {
+                     selected: custom, compact: true) {
                     showCalendar.toggle()
+                    if showCalendar { focus = nil } // the keyboard would cover half of it
                 }
             }
             if showCalendar {
                 DatePicker("Izaberi datum", selection: dateBinding, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(.brand)
+                    .card(padding: 16)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .card(padding: 16)
+        .padding(.bottom, 4)
         .animation(.snappy, value: showCalendar)
+    }
+
+    private var categoryCard: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+            ForEach(categories) { c in
+                let selected = c === selectedCategory
+                Button { category = c } label: {
+                    VStack(spacing: 4) {
+                        CategoryIcon(icon: c.icon, color: c.color.color, size: 26)
+                            .frame(height: 30)
+                        Text(c.name)
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                            .foregroundStyle(selected ? .white : .ink2)
+                    }
+                    .padding(.horizontal, 3)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity)
+                    .background(selected ? c.color.color.opacity(0.32) : .clear, in: .rect(cornerRadius: 16))
+                    .overlay {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 16).strokeBorder(c.color.color, lineWidth: 1.5)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .card(padding: 10)
     }
 
     private var tagCard: some View {
@@ -234,7 +240,6 @@ struct EntryView: View {
         .buttonStyle(.glassProminent)
         .tint(.brand)
         .disabled(!isValid)
-        .padding(.top, 8)
     }
 
     private func sectionTitle(_ title: String) -> some View {

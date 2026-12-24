@@ -1,46 +1,54 @@
 import SwiftData
 import SwiftUI
 
-/// Pregled: the period's total, budget, spending by category and recent expenses.
+/// Pregled: the period's total in the budget ring, spending by category, limits and recent expenses.
 struct HomeView: View {
     @Binding var month: Month
+    var showToast: (String) -> Void
     var onEdit: (Expense) -> Void
     var onSeeAll: () -> Void
 
     @Environment(SettingsStore.self) private var settings
     @Query(sort: \Category.order) private var categories: [Category]
     @Query private var expenses: [Expense]
+    @State private var editsBudget = false
 
     var body: some View {
         let cfg = settings.periodCfg
         let summary = HomeSummary(month: month, cfg: cfg, categories: categories, expenses: expenses)
+        let budget = settings.value.monthlyBudget.flatMap { $0 > 0 ? $0 : nil }
+        let over = budget.map { summary.total > $0 } ?? false
 
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    TotalCard(month: month, cfg: cfg, summary: summary)
-                    if let budget = settings.value.monthlyBudget, budget > 0 {
-                        BudgetCard(total: summary.total, budget: budget)
-                    }
+                    Hero(month: month, cfg: cfg, summary: summary, budget: budget,
+                         onSetBudget: { editsBudget = true })
+                        .padding(.top, 4)
+                        .padding(.bottom, 14)
                     if summary.count == 0 {
-                        EmptyPeriodCard(salary: cfg.salary, ahead: summary.elapsed == 0)
+                        EmptyCard(systemImage: "leaf.fill",
+                                  title: "Nema troškova u ovom \(cfg.salary ? "periodu" : "mesecu")",
+                                  detail: summary.elapsed == 0
+                                      ? "Dodaj unapred pomoću + dugmeta" : "Dodaj prvi pomoću + dugmeta")
                     }
                     if !summary.sums.isEmpty {
                         ByCategoryCard(summary: summary, at: cfg.defaultDate(for: month))
                     }
                     if !summary.budgets.isEmpty {
-                        CategoryBudgetsCard(budgets: summary.budgets, at: cfg.defaultDate(for: month))
+                        LimitsCard(budgets: summary.budgets, at: cfg.defaultDate(for: month))
                     }
                     if !summary.recent.isEmpty {
                         RecentCard(expenses: summary.recent, onEdit: onEdit, onSeeAll: onSeeAll)
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 90) // room for the floating +
+                .padding(.bottom, .tabBottom)
                 .animation(.snappy, value: month)
             }
-            .background(.black)
+            .background { Backdrop(color: over ? .danger : .brand).animation(.smooth, value: over) }
             .navigationTitle(cfg.title(month))
+            .navigationSubtitle(Self.subtitle(cfg, summary.range))
             .toolbar {
                 if settings.value.salary != nil {
                     // The segmented control is glass already; without this the toolbar adds its own capsule behind it.
@@ -57,171 +65,281 @@ struct HomeView: View {
             }
             .sensoryFeedback(.selection, trigger: month)
         }
+        .sheet(isPresented: $editsBudget) {
+            BudgetEditor(budget: settings.value.monthlyBudget, onDone: showToast)
+        }
+    }
+
+    /// "još 8 dana", or from payday to payday "10. dec – 9. jan · plata za 17 dana". Just the days
+    /// for a period that isn't under way.
+    private static func subtitle(_ cfg: PeriodCfg, _ range: DayRange) -> String {
+        guard let n = range.daysLeft else { return range.label }
+        let days = "\(n) \(n % 10 == 1 && n % 100 != 11 ? "dan" : "dana")"
+        if cfg.salary { return "\(range.label) · plata \(n == 1 ? "stiže sutra" : "za \(days)")" }
+        return n == 1 ? "poslednji dan" : "još \(days)"
+    }
+}
+
+// MARK: - The top
+
+/// The period at a glance: the total inside the budget ring, and what follows from it below.
+/// Without a budget there's no ring, only the total.
+private struct Hero: View {
+    let month: Month
+    let cfg: PeriodCfg
+    let summary: HomeSummary
+    let budget: Int?
+    var onSetBudget: () -> Void
+
+    var body: some View {
+        VStack(spacing: 22) {
+            if let budget {
+                SpendRing(fraction: Double(summary.total) / Double(budget),
+                          color: Meter.color(summary.total, of: budget)) {
+                    VStack(spacing: 2) {
+                        Text("Potrošeno").font(.footnote.weight(.medium)).foregroundStyle(.ink2)
+                        amount(size: 42)
+                        Text("od \(Fmt.din(budget))").font(.footnote).foregroundStyle(.ink2)
+                    }
+                }
+                .frame(width: 226, height: 226)
+                .accessibilityElement(children: .combine)
+            } else {
+                VStack(spacing: 14) {
+                    VStack(spacing: 0) {
+                        Text("Potrošeno").font(.footnote.weight(.medium)).foregroundStyle(.ink2)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            amount(size: 56)
+                            Text("din").font(.title2.weight(.semibold)).foregroundStyle(.ink2)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    Button("Postavi budžet", action: onSetBudget)
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.glass)
+                }
+                .padding(.top, 14)
+            }
+            if !stats.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(stats) { stat in
+                        if stat.id != stats.first?.id {
+                            Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 30)
+                        }
+                        StatView(stat: stat)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // the ring doesn't grow with the text inside it
+    }
+
+    private func amount(size: CGFloat) -> some View {
+        Text(Fmt.num(summary.total))
+            .font(.system(size: size, weight: .bold, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .contentTransition(.numericText(value: Double(summary.total)))
+    }
+
+    /// What's left, how much that is per day, and the change since the last period; each only
+    /// when it means something.
+    private var stats: [Stat] {
+        let daysLeft = summary.range.daysLeft
+        guard summary.count > 0 || daysLeft != nil else { return [] }
+        var stats: [Stat] = []
+        let left = budget.map { $0 - summary.total }
+        if let left {
+            stats.append(left < 0
+                ? Stat(value: Fmt.num(-left), label: "Preko budžeta", color: .danger)
+                : Stat(value: Fmt.num(left), label: "Ostalo"))
+        }
+        if let left, left > 0, let daysLeft {
+            stats.append(Stat(value: Fmt.num(left / daysLeft), label: "Možeš dnevno"))
+        } else if summary.average > 0 {
+            stats.append(Stat(value: Fmt.num(summary.average), label: "Dnevni prosek"))
+        }
+        if let change = summary.change {
+            let percent = "\(Fmt.num(abs(change.percent)))%"
+            let before = cfg.spanPrevPhrase(.month, summary.range)
+            stats.append(Stat(
+                value: change.percent == 0 ? "isto" : "\(change.less ? "↓" : "↑") \(percent)",
+                label: cfg.salary ? "Prema prošloj" : "Prema \(Fmt.monthsLoc[month.adding(-1).month])",
+                color: change.percent == 0 ? .white : change.less ? .good : .warn,
+                spoken: change.percent == 0 ? "Isto kao \(before)"
+                    : "\(percent) \(change.less ? "manje" : "više") nego \(before)"))
+        }
+        return stats
+    }
+}
+
+private struct Stat: Identifiable {
+    let value: String
+    let label: String
+    var color: Color = .white
+    /// For VoiceOver, where an arrow doesn't say much.
+    var spoken: String?
+    var id: String { label }
+}
+
+private struct StatView: View {
+    let stat: Stat
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(stat.value)
+                .font(.system(size: 19, weight: .semibold, design: .rounded))
+                .foregroundStyle(stat.color)
+                .contentTransition(.numericText())
+            Text(stat.label).font(.caption).foregroundStyle(.ink2)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(stat.spoken ?? "\(stat.label): \(stat.value) din")
     }
 }
 
 // MARK: - Cards
 
-private struct TotalCard: View {
-    let month: Month
-    let cfg: PeriodCfg
-    let summary: HomeSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(caption)
-                .font(.footnote)
-                .foregroundStyle(.ink2)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Fmt.num(summary.total))
-                    .font(.system(size: 48, weight: .bold))
-                    .tracking(-1)
-                    .contentTransition(.numericText(value: Double(summary.total)))
-                Text("din")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.ink2)
-            }
-            .padding(.top, 6)
-            if summary.showsDifference {
-                let less = summary.difference < 0
-                Label {
-                    Text("\(Fmt.num(abs(summary.difference))) din \(less ? "manje" : "više") nego \(cfg.prevPhrase(month))")
-                } icon: {
-                    Image(systemName: less ? "chart.line.downtrend.xyaxis" : "chart.line.uptrend.xyaxis")
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(less ? .good : .danger)
-                .padding(.top, 12)
-            }
-            if summary.average > 0 {
-                Text("Prosečno \(Fmt.din(summary.average)) dnevno")
-                    .font(.footnote)
-                    .foregroundStyle(.ink2)
-                    .padding(.top, 4)
-            }
-        }
-        .card()
-    }
-
-    private var caption: String {
-        guard cfg.salary else { return "Potrošeno \(cfg.phrase(month))" }
-        guard let n = summary.daysToPayday else { return summary.range.label }
-        let payday = n == 1
-            ? "plata stiže sutra"
-            : "plata za \(n) \(n % 10 == 1 && n % 100 != 11 ? "dan" : "dana")"
-        return "\(summary.range.label) · \(payday)"
-    }
-}
-
-private struct BudgetCard: View {
-    let total: Int
-    let budget: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Mesečni budžet").font(.subheadline.weight(.medium))
-                Spacer()
-                Text("\(Fmt.num(total)) / \(Fmt.num(budget)) din")
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(.ink2)
-            }
-            Meter(value: total, max: budget)
-            if total > budget {
-                Label("Preko budžeta za \(Fmt.num(total - budget)) din",
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.danger)
-            }
-        }
-        .card(padding: 16)
-    }
-}
-
-private struct EmptyPeriodCard: View {
-    let salary: Bool
-    let ahead: Bool
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: "leaf.fill")
-                .font(.system(size: 24))
-                .foregroundStyle(.brand)
-                .frame(width: 56, height: 56)
-                .background(.brand.opacity(0.12), in: .circle)
-                .padding(.bottom, 8)
-            Text("Nema troškova u ovom \(salary ? "periodu" : "mesecu")")
-                .font(.subheadline.weight(.medium))
-            Text(ahead ? "Dodaj unapred pomoću + dugmeta" : "Dodaj prvi pomoću + dugmeta")
-                .font(.caption)
-                .foregroundStyle(.ink3)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .card()
-    }
-}
-
+/// One bar for the whole period, then a row per category: the biggest ones, the rest on tap.
 private struct ByCategoryCard: View {
     let summary: HomeSummary
     /// The day a category's page opens on: in the period on screen.
     let at: String
+    @State private var showsAll = false
+
+    /// How many get a color in the bar and a row right away. Nothing folds for a single one more.
+    private var lead: Int { summary.sums.count <= 6 ? summary.sums.count : 5 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Po kategorijama").font(.headline)
-            ForEach(summary.sums) { s in
-                NavigationLink(value: CategoryRoute(category: s.category, at: at)) {
-                    CategoryBarRow(category: s.category, total: s.total, max: summary.maxCategory,
-                                   showsChevron: true)
+            SplitBar(parts: parts, total: summary.total)
+            VStack(spacing: 0) {
+                ForEach(showsAll ? summary.sums : Array(summary.sums.prefix(lead))) { s in
+                    NavigationLink(value: CategoryRoute(category: s.category, at: at)) { row(s) }
+                        .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                if summary.sums.count > lead { moreButton }
             }
         }
-        .card()
+        .card(padding: 18)
+    }
+
+    private var moreButton: some View {
+        Button {
+            withAnimation(.snappy) { showsAll.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(showsAll ? "Prikaži manje" : "Još \(summary.sums.count - lead)")
+                Image(systemName: showsAll ? "chevron.up" : "chevron.down").font(.caption2.weight(.bold))
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.brand)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var parts: [(color: Color, total: Int)] {
+        let rest = summary.sums.dropFirst(lead).reduce(0) { $0 + $1.total }
+        return summary.sums.prefix(lead).map { ($0.category.color.color, $0.total) }
+            + (rest > 0 ? [(.white.opacity(0.28), rest)] : [])
+    }
+
+    private func row(_ s: HomeSummary.CategorySum) -> some View {
+        let percent = Double(s.total) / Double(max(summary.total, 1)) * 100
+        return HStack(spacing: 12) {
+            CategoryTile(icon: s.category.icon, color: s.category.color)
+            Text(s.category.name)
+                .font(.system(size: 16, weight: .medium))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Text(percent < 1 ? "<1%" : "\(Int(percent.rounded()))%")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.ink3)
+            Text(Fmt.num(s.total))
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .frame(minWidth: 62, alignment: .trailing)
+        }
+        .padding(.vertical, 6)
+        .contentShape(.rect)
     }
 }
 
-private struct CategoryBudgetsCard: View {
+/// The whole as one bar, split by share. The rows under it carry the names and amounts.
+private struct SplitBar: View {
+    let parts: [(color: Color, total: Int)]
+    let total: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let room = geo.size.width - CGFloat(max(parts.count - 1, 0)) * 2
+            HStack(spacing: 2) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    Rectangle()
+                        .fill(part.color)
+                        .frame(width: max(2, room * Double(part.total) / Double(max(total, 1))))
+                }
+            }
+            .frame(width: geo.size.width, alignment: .leading)
+            .clipShape(.capsule)
+        }
+        .frame(height: 12)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Category limits as small rings around the icon.
+private struct LimitsCard: View {
     let budgets: [HomeSummary.CategoryBudget]
     let at: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Budžeti po kategorijama").font(.headline)
-            ForEach(budgets) { b in
-                NavigationLink(value: CategoryRoute(category: b.category, at: at)) {
-                    budgetRow(b)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Limiti").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: min(budgets.count, 2)),
+                      spacing: 14) {
+                ForEach(budgets) { b in
+                    NavigationLink(value: CategoryRoute(category: b.category, at: at)) { cell(b) }
+                        .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
-        .card()
+        .card(padding: 18)
     }
 
-    private func budgetRow(_ b: HomeSummary.CategoryBudget) -> some View {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 10) {
-                        CategoryTile(icon: b.category.icon, color: b.category.color)
-                        Text(b.category.name)
-                            .font(.subheadline.weight(.medium))
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        if b.over {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(.danger)
-                        }
-                        Text("\(Fmt.num(b.spent)) / \(Fmt.num(b.limit))")
-                            .font(.footnote.weight(.medium))
-                            .monospacedDigit()
-                            .foregroundStyle(b.over ? .danger : .ink2)
-                    }
-                    Meter(value: b.spent, max: b.limit, hue: b.category.color.color)
-                        .padding(.leading, 46)
-                }
-                .contentShape(.rect)
+    private func cell(_ b: HomeSummary.CategoryBudget) -> some View {
+        let hue = b.category.color.color
+        return HStack(spacing: 10) {
+            SpendRing(fraction: Double(b.spent) / Double(b.limit),
+                      color: Meter.color(b.spent, of: b.limit, hue: hue), width: 5) {
+                // on a disc of its color, like the tiles: a dark emoji would get lost on the card
+                CategoryIcon(icon: b.category.icon, color: hue, size: 17)
+                    .fixedSize()
+                    .frame(width: 32, height: 32)
+                    .background(hue.opacity(0.3), in: .circle)
+            }
+            .frame(width: 50, height: 50)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(b.category.name).font(.footnote.weight(.medium))
+                Text(b.over ? "preko \(Fmt.num(b.spent - b.limit))" : "ostalo \(Fmt.num(b.limit - b.spent))")
+                    .font(.footnote)
+                    .foregroundStyle(b.over ? .danger : .ink2)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(.rect)
     }
 }
 
@@ -235,19 +353,15 @@ private struct RecentCard: View {
             HStack {
                 Text("Nedavno").font(.headline)
                 Spacer()
-                Button("Sve →", action: onSeeAll)
-                    .font(.footnote.weight(.medium))
+                Button("Sve", action: onSeeAll)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.brand)
             }
-            ForEach(Array(expenses.enumerated()), id: \.element.persistentModelID) { i, e in
-                if i > 0 { Divider().overlay(.white.opacity(0.07)) }
+            ForEach(expenses) { e in
                 Button { onEdit(e) } label: { ExpenseRow(expense: e, showDay: true) }
                     .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.surface, in: .rect(cornerRadius: 24))
+        .card(padding: 18)
     }
 }

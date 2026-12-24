@@ -27,9 +27,14 @@ struct Meter: View {
     var hue: Color = .brand
 
     var body: some View {
-        let fraction = max > 0 ? Double(value) / Double(max) : 0
-        let fill: Color = value > max ? .danger : fraction >= 0.85 ? .warn : hue
-        Bar(fraction: fraction, fill: fill, track: hue.opacity(0.15))
+        Bar(fraction: max > 0 ? Double(value) / Double(max) : 0,
+            fill: Self.color(value, of: max, hue: hue), track: hue.opacity(0.15))
+    }
+
+    /// The hue, a warning close to the limit, red over it. Rings use it too.
+    static func color(_ value: Int, of max: Int, hue: Color = .brand) -> Color {
+        if value > max { return .danger }
+        return max > 0 && Double(value) / Double(max) >= 0.85 ? .warn : hue
     }
 }
 
@@ -50,7 +55,7 @@ struct CategoryBarRow: View {
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Text(Fmt.din(total))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                 if showsChevron {
                     Image(systemName: "chevron.right")
@@ -104,7 +109,7 @@ struct ExpenseRow: View {
             }
             Spacer(minLength: 8)
             Text(Fmt.din(expense.amount))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .monospacedDigit()
         }
         .padding(.vertical, 10)

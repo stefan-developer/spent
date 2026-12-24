@@ -81,6 +81,15 @@ nonisolated extension DayRange {
         return contains(today) ? YMD.daysBetween(today, end) + 1 : nil
     }
 
+    /// The days of `previous` to compare this range with: as many as have passed here, so an
+    /// unfinished month is measured against the same days of the last one. All of them once
+    /// this range is over.
+    func sameDays(of previous: DayRange) -> DayRange {
+        guard daysLeft != nil else { return previous }
+        let end = min(YMD.addDays(previous.start, elapsedDays - 1), previous.end)
+        return DayRange(start: previous.start, end: end, days: YMD.daysBetween(previous.start, end) + 1)
+    }
+
     /// Today if it falls in the range, else the nearer end.
     var clampedToday: String {
         let today = YMD.today()
@@ -211,13 +220,20 @@ nonisolated extension PeriodCfg {
         }
     }
 
-    /// The span before r, after "nego": "prošle nedelje", "u septembru", "u 2024."…
+    /// The span before r, after "nego": "u septembru", "u 2024."… One still under way is compared
+    /// by the same day (`DayRange.sameDays`): "u isto vreme prošlog meseca".
     func spanPrevPhrase(_ span: Span, _ r: DayRange) -> String {
-        let current = r.contains(YMD.today())
+        guard r.contains(YMD.today()) else {
+            switch span {
+            case .month: return prevPhrase(period(of: r.start))
+            case .year: return "u \(YMD.parts(r.start).year - 1)."
+            case .week: return "prethodne nedelje"
+            }
+        }
         switch span {
-        case .month: return prevPhrase(period(of: r.start))
-        case .year: return current ? "prošle godine" : "u \(YMD.parts(r.start).year - 1)."
-        case .week: return current ? "prošle nedelje" : "prethodne nedelje"
+        case .month: return "u isto vreme \(salary ? "prošle plate" : "prošlog meseca")"
+        case .year: return "u isto vreme prošle godine"
+        case .week: return "u isto vreme prošle nedelje"
         }
     }
 }

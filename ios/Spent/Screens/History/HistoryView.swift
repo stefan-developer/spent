@@ -42,9 +42,9 @@ struct HistoryView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
-                .padding(.bottom, 90) // room for the floating +
+                .padding(.bottom, .tabBottom)
             }
-            .background(.black)
+            .background { Backdrop() }
             .navigationTitle("Istorija")
             .navigationSubtitle("\(cfg.title(month)) · \(Fmt.din(total))")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
@@ -148,15 +148,19 @@ private struct DaySection: View {
     }
 }
 
-/// Expenses in a card, hairlines between them. Tap one to edit it.
+/// Expenses in a card, hairlines between them, with a heading if you like. Tap one to edit it.
 struct ExpenseCard: View {
+    var title: String?
     let expenses: [Expense]
     var showDay = false
     var noteAsTitle = false
     var onEdit: (Expense) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                Text(title).font(.headline).padding(.top, 12)
+            }
             ForEach(Array(expenses.enumerated()), id: \.element.persistentModelID) { i, e in
                 if i > 0 { Divider().overlay(.white.opacity(0.07)) }
                 Button { onEdit(e) } label: {

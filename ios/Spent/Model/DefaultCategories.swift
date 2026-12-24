@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The web app's default set (src/db.ts, DEFAULT_CATEGORIES).
+/// The web app's default set (src/db.ts, DEFAULT_CATEGORIES), except that Računi isn't blue
+/// like Auto: the two are often neighbors in the bar on Pregled.
 enum DefaultCategories {
     static let all: [(name: String, icon: String, color: ColorSlot)] = [
         ("Namirnice", "🛒", .orange),
@@ -11,7 +12,7 @@ enum DefaultCategories {
         ("Auto", "🚗", .blue),
         ("Prevoz", "🚌", .green),
         ("Stan", "🏠", .violet),
-        ("Računi", "💡", .blue),
+        ("Računi", "💡", .aqua),
         ("Pretplate", "📺", .violet),
         ("Sport", "🏋️", .green),
         ("Zdravlje", "💊", .aqua),

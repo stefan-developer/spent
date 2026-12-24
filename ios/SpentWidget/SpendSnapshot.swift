@@ -16,7 +16,7 @@ nonisolated struct SpendSnapshot: Sendable {
     var title: String
     var total: Int
     var budget: Int?
-    /// Against the previous period, when there's something to compare.
+    /// Against the previous period by the same day, when there's something to compare.
     var difference: Int?
     /// "u novembru" / "od prošle plate"
     var prevPhrase: String
@@ -63,7 +63,7 @@ extension SpendSnapshot {
             title: cfg.title(month),
             total: summary.total,
             budget: Settings.load().monthlyBudget,
-            difference: summary.showsDifference ? summary.difference : nil,
+            difference: summary.change.flatMap { $0.difference == 0 ? nil : $0.difference },
             prevPhrase: cfg.prevPhrase(month),
             daysToPayday: summary.daysToPayday,
             top: summary.sums.prefix(3).enumerated().map { i, s in

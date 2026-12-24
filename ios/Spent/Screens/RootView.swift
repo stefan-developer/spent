@@ -4,6 +4,8 @@ import WidgetKit
 
 enum AppTab: Hashable {
     case home, history, stats, more
+    /// The "+" beside the others: it opens a new entry instead of a page.
+    case add
 }
 
 /// What the entry sheet opens with.
@@ -29,26 +31,44 @@ struct RootView: View {
     private let router = IntentRouter.shared
 
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("Pregled", systemImage: "house.fill", value: AppTab.home) {
-                HomeView(month: $month, onEdit: openEdit, onSeeAll: { tab = .history })
+        TabView(selection: Binding(get: { tab }, set: { if $0 == .add { openNew() } else { tab = $0 } })) {
+            Tab(value: AppTab.home) {
+                HomeView(month: $month, showToast: show, onEdit: openEdit, onSeeAll: { tab = .history })
+            } label: {
+                TabLabel(title: "Pregled", icon: TabGlyph.ring)
             }
-            Tab("Istorija", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: AppTab.history) {
+            Tab(value: AppTab.history) {
                 HistoryView(month: $month, onEdit: openEdit)
+            } label: {
+                TabLabel(title: "Istorija", icon: TabGlyph.list)
             }
-            Tab("Statistika", systemImage: "chart.bar.fill", value: AppTab.stats) {
+            Tab(value: AppTab.stats) {
                 StatsView(onEdit: openEdit)
+            } label: {
+                TabLabel(title: "Statistika", icon: TabGlyph.bars)
             }
-            Tab("Još", systemImage: "ellipsis", value: AppTab.more) {
+            Tab(value: AppTab.more) {
                 MoreView(showToast: show)
+            } label: {
+                TabLabel(title: "Još", icon: TabGlyph.sliders)
+            }
+            if #available(iOS 27, *) {
+                Tab(value: AppTab.add, role: .prominent) {
+                    Color.black // never shown: choosing it opens the entry sheet
+                } label: {
+                    TabLabel(title: "Novi trošak", icon: TabGlyph.plus)
+                }
             }
         }
         .environment(addTarget)
         .overlay(alignment: .bottomTrailing) {
-            AddButton(action: openNew)
-                .padding(.trailing, 20)
-                .padding(.bottom, 62)
-                .ignoresSafeArea(.keyboard) // stays put; the keyboard covers it
+            // before iOS 27 a tab bar has no prominent tab, so "+" floats above it
+            if #unavailable(iOS 27) {
+                AddButton(action: openNew)
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 62)
+                    .ignoresSafeArea(.keyboard) // stays put; the keyboard covers it
+            }
         }
         .sheet(item: $entry) { request in
             EntryView(request: request, onDone: show)
@@ -101,6 +121,22 @@ struct RootView: View {
 
     private func show(_ message: String) {
         toast = Toast(message: message)
+    }
+}
+
+private struct TabLabel: View {
+    let title: String
+    let icon: UIImage
+
+    var body: some View {
+        Label { Text(title) } icon: { Image(uiImage: icon) }
+    }
+}
+
+extension CGFloat {
+    /// Room under a tab's last card: more where "+" floats above the tab bar (before iOS 27).
+    static var tabBottom: CGFloat {
+        if #available(iOS 27, *) { 24 } else { 90 }
     }
 }
 

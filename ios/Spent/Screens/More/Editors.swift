@@ -4,6 +4,8 @@ import SwiftUI
 struct EditorSheet<Content: View>: View {
     let title: String
     var canSave = true
+    /// The light behind the cards.
+    var glow: Color = .brand
     let onSave: () -> Void
     @ViewBuilder var content: Content
 
@@ -18,7 +20,7 @@ struct EditorSheet<Content: View>: View {
                     .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(.black)
+            .background { Backdrop(color: glow).animation(.smooth, value: glow) }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

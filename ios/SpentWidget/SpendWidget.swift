@@ -36,7 +36,13 @@ struct SpendWidgetView: View {
         }
         // The app is always dark; without this, light mode draws `.primary` black on black.
         .environment(\.colorScheme, .dark)
-        .containerBackground(for: .widget) { Color.black }
+        .containerBackground(for: .widget) {
+            // the app's Backdrop, at widget size
+            Color.black.overlay {
+                EllipticalGradient(colors: [.brand.opacity(0.28), .brand.opacity(0)], center: .top,
+                                   startRadiusFraction: 0, endRadiusFraction: 0.9)
+            }
+        }
     }
 }
 
@@ -53,6 +59,7 @@ private struct SmallView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.ink2)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75) // "Novembarska plata" beside the +
                 Spacer(minLength: 4)
                 AddButton()
             }
@@ -115,7 +122,7 @@ private struct Total: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Fmt.num(amount))
-                .font(.system(size: size, weight: .bold))
+                .font(.system(size: size, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
@@ -151,7 +158,7 @@ private struct Footer: View {
             Label("\(Fmt.num(abs(diff))) \(diff > 0 ? "više" : "manje")",
                   systemImage: diff > 0 ? "arrow.up.right" : "arrow.down.right")
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(diff > 0 ? .danger : .brand)
+                .foregroundStyle(diff > 0 ? .warn : .good)
                 .lineLimit(1)
                 .privacySensitive()
         }
@@ -172,7 +179,7 @@ private struct SliceRow: View {
                         .lineLimit(1)
                     Spacer(minLength: 2)
                     Text(Fmt.num(slice.total))
-                        .font(.caption.weight(.semibold))
+                        .font(.system(.caption, design: .rounded, weight: .semibold))
                         .monospacedDigit()
                         .privacySensitive()
                 }

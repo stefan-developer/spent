@@ -36,11 +36,10 @@ struct CategoryView: View {
     @ViewBuilder private var page: some View {
         let cfg = settings.periodCfg
         let range = cfg.spanRange(span, at)
-        let prevRange = cfg.spanStep(span, range, -1)
         let mineAll = expenses.filter { $0.category === category }
         let list = mineAll.filter { range.contains($0.date) }.sorted(by: Expense.newestFirst)
         let total = list.reduce(0) { $0 + $1.amount }
-        let prevTotal = mineAll.filter { prevRange.contains($0.date) }.reduce(0) { $0 + $1.amount }
+        let change = Comparison(mineAll, in: range, after: cfg.spanStep(span, range, -1))
         let allTotal = expenses.filter { range.contains($0.date) }.reduce(0) { $0 + $1.amount }
 
         // forward: always one past now (to enter ahead), further only where this category has entries
@@ -58,7 +57,7 @@ struct CategoryView: View {
                 .pickerStyle(.segmented)
                 .padding(.bottom, 4)
 
-                totalCard(cfg: cfg, range: range, list: list, total: total, prevTotal: prevTotal,
+                totalCard(cfg: cfg, range: range, list: list, total: total, change: change,
                           allTotal: allTotal)
 
                 if span == .month, let budget = category.budget, budget > 0 {
@@ -85,18 +84,14 @@ struct CategoryView: View {
                         }
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Troškovi").font(.headline).padding(.top, 12).padding(.horizontal, 16)
-                        ExpenseCard(expenses: list, showDay: true, noteAsTitle: true, onEdit: onEdit)
-                    }
-                    .background(.surface, in: .rect(cornerRadius: 24))
+                    ExpenseCard(title: "Troškovi", expenses: list, showDay: true, noteAsTitle: true, onEdit: onEdit)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 90) // room for the floating +
+            .padding(.bottom, .tabBottom)
             .animation(.snappy, value: range)
         }
-        .background(.black)
+        .background { Backdrop(color: category.color.color) }
         .navigationTitle(category.name)
         .toolbar {
             StepperToolbar(prevLabel: labels.prev, nextLabel: labels.next, canNext: canNext,
@@ -128,14 +123,12 @@ struct CategoryView: View {
 
     // MARK: Cards
 
-    private func totalCard(cfg: PeriodCfg, range: DayRange, list: [Expense], total: Int, prevTotal: Int,
+    private func totalCard(cfg: PeriodCfg, range: DayRange, list: [Expense], total: Int, change: Comparison?,
                            allTotal: Int) -> some View
     {
         let phrase = cfg.spanPhrase(span, range)
         // "ove nedelje" doesn't say which days; an older week's phrase already is its dates
         let caption = span == .week && phrase != range.label ? "\(phrase) · \(range.label)" : phrase
-        let diff = total - prevTotal
-        let showsDiff = range.elapsedDays > 0 && prevTotal > 0 && !list.isEmpty && diff != 0
         let share = allTotal > 0 ? Double(total) / Double(allTotal) * 100 : 0
         let months = span == .year ? trackedMonths(range) : 0
         let perMonth = months >= 2 && total > 0 ? Double(total) / Double(months) : 0
@@ -147,24 +140,20 @@ struct CategoryView: View {
                 .padding(.trailing, 48) // clear of the category tile
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Fmt.num(total))
-                    .font(.system(size: 48, weight: .bold))
-                    .tracking(-1)
+                    .font(.system(size: 46, weight: .bold, design: .rounded))
                     .contentTransition(.numericText(value: Double(total)))
                 Text("din")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.ink2)
             }
             .padding(.top, 6)
-            if showsDiff {
-                let less = diff < 0
-                Label {
-                    Text("\(Fmt.num(abs(diff))) din \(less ? "manje" : "više") nego \(cfg.spanPrevPhrase(span, range))")
-                } icon: {
-                    Image(systemName: less ? "chart.line.downtrend.xyaxis" : "chart.line.uptrend.xyaxis")
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(less ? .good : .danger)
-                .padding(.top, 12)
+            if let change, change.difference != 0 {
+                let sentence = "\(Fmt.num(abs(change.difference))) din \(change.less ? "manje" : "više") nego \(cfg.spanPrevPhrase(span, range))"
+                Text("\(change.less ? "↓" : "↑") \(sentence)")
+                    .accessibilityLabel(sentence)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(change.less ? .good : .warn)
+                    .padding(.top, 12)
             }
             if !list.isEmpty {
                 Text("\(Self.entries(list.count)) · \(share < 1 ? "<1" : String(Int(share.rounded())))% ukupne potrošnje")

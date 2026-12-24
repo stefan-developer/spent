@@ -92,7 +92,7 @@ struct CategoryIcon: View {
     ]
 }
 
-/// The icon on a softly tinted rounded square, as in the web's rows.
+/// The icon on a rounded square in the category's color, strong enough for dark emoji (🛒) to stand out.
 struct CategoryTile: View {
     let icon: String
     let color: ColorSlot
@@ -101,6 +101,8 @@ struct CategoryTile: View {
     var body: some View {
         CategoryIcon(icon: icon, color: color.color, size: size * 0.56)
             .frame(width: size, height: size)
-            .background(color.color.opacity(0.16), in: .rect(cornerRadius: size * 0.3))
+            .background(LinearGradient(colors: [color.color.opacity(0.42), color.color.opacity(0.24)],
+                                       startPoint: .top, endPoint: .bottom),
+                        in: .rect(cornerRadius: size * 0.3))
     }
 }

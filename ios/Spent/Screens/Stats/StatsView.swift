@@ -41,9 +41,9 @@ struct StatsView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 90) // room for the floating +
+                .padding(.bottom, .tabBottom)
             }
-            .background(.black)
+            .background { Backdrop() }
             .navigationTitle("Statistika")
             .navigationSubtitle(cfg.salary ? "Poslednjih 6 plata" : "Poslednjih 6 meseci")
             .navigationDestination(for: CategoryRoute.self) { route in
@@ -103,7 +103,7 @@ struct StatsView: View {
                                 .lineLimit(1)
                             Spacer(minLength: 8)
                             Text(Fmt.din(t.total))
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
                         }
                         Bar(fraction: max(0.02, Double(t.total) / Double(s.topTags[0].total)),
@@ -139,7 +139,7 @@ private struct Tile: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.ink3)
             Text(value)
-                .font(.system(size: 22, weight: .bold))
+                .font(.system(size: 22, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 .padding(.top, 2)

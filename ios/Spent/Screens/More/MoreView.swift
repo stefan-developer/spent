@@ -41,10 +41,10 @@ struct MoreView: View {
                 aboutSection
             }
             .scrollContentBackground(.hidden)
-            .background(.black)
+            .background { Backdrop() }
             .navigationTitle("Još")
             .navigationSubtitle("Kategorije, budžet i podaci")
-            .contentMargins(.bottom, 80, for: .scrollContent) // room for the floating +
+            .contentMargins(.bottom, .tabBottom, for: .scrollContent)
         }
         .sheet(item: $editor) { editor in
             switch editor {
